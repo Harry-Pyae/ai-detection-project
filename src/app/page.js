@@ -13,6 +13,7 @@ import {
   Sparkles,
   Sun,
   Trash2,
+  Video,
   X,
 } from "lucide-react";
 
@@ -28,6 +29,7 @@ const starterHistory = [
 function TypeIcon({ type, className = "" }) {
   if (type === "Image") return <ImageIcon className={className} />;
   if (type === "Audio") return <AudioWaveform className={className} />;
+  if (type === "Video") return <Video className={className} />;
   return <FileText className={className} />;
 }
 
@@ -36,6 +38,7 @@ function HistoryThumbnail({ item }) {
     Text: "bg-amber-100 text-amber-600 dark:bg-amber-500/15",
     Image: "bg-cyan-100 text-cyan-600 dark:bg-cyan-500/15",
     Audio: "bg-violet-100 text-violet-600 dark:bg-violet-500/15",
+    Video: "bg-rose-100 text-rose-600 dark:bg-rose-500/15",
   };
 
   return (
@@ -199,17 +202,60 @@ function safe(arr) {
   return Array.isArray(arr) ? arr : [];
 }
 
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// async function extractVideoFrames(src, count = 6) {
+//   const video = document.createElement("video");
+//   video.crossOrigin = "anonymous";
+//   video.src = src;
+//   video.muted = true;
+//   video.preload = "auto";
+//
+//   await new Promise((resolve, reject) => {
+//     video.addEventListener("loadedmetadata", resolve, { once: true });
+//     video.addEventListener("error", reject, { once: true });
+//   });
+//
+//   const duration = video.duration;
+//   const step = duration / (count + 1);
+//   const canvas = document.createElement("canvas");
+//   const ctx = canvas.getContext("2d");
+//   const frames = [];
+//
+//   for (let i = 0; i < count; i++) {
+//     const time = step * (i + 1);
+//     video.currentTime = time;
+//     await new Promise((resolve) => {
+//       video.addEventListener("seeked", resolve, { once: true });
+//     });
+//     canvas.width = video.videoWidth || 640;
+//     canvas.height = video.videoHeight || 360;
+//     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+//     frames.push({ timestamp: time, dataUrl: canvas.toDataURL("image/jpeg", 0.85) });
+//   }
+//
+//   video.pause();
+//   video.removeAttribute("src");
+//   return frames;
+// }
+
 function ResultCard({ result, previewItem, textContent }) {
   if (!result || typeof result !== "object") return null;
 
   const confidence = typeof result.confidence === "number" ? result.confidence : 0;
   const regions = safe(result.regions);
   const highlightedSections = safe(result.highlightedSections);
+  const highlightedFrames = safe(result.highlightedFrames);
   const categories = safe(result.categories);
   const analysis = typeof result.analysis === "string" ? result.analysis : "";
 
   const hasImageOverlay = previewItem?.preview && regions.length > 0;
   const hasTextHighlight = !previewItem?.preview && highlightedSections.length > 0;
+  const hasVideoFrames = false;
 
   return (
     <div className="mt-6 space-y-6">
@@ -241,6 +287,35 @@ function ResultCard({ result, previewItem, textContent }) {
 
       {hasTextHighlight && textContent && (
         <HighlightedText text={textContent} sections={highlightedSections} />
+      )}
+
+      {hasVideoFrames && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+            Highlighted Frames
+          </h3>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {highlightedFrames.map((f, i) => (
+              f.dataUrl ? (
+                <div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                  <img
+                    src={f.dataUrl}
+                    alt={`Frame at ${formatTime(f.timestamp)}`}
+                    className="aspect-video w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between px-3 py-2">
+                    <span className="text-xs text-slate-500">
+                      {formatTime(f.timestamp)}
+                    </span>
+                    <span className="text-xs font-bold text-rose-500">
+                      {Math.round(f.confidence * 100)}%
+                    </span>
+                  </div>
+                </div>
+              ) : null
+            ))}
+          </div>
+        </div>
       )}
 
       {categories.length > 0 && (
@@ -306,6 +381,7 @@ export default function Home() {
   );
 
   function getFileType(file) {
+    if (file.type.startsWith("video/")) return "Video";
     if (file.type.startsWith("audio/")) return "Audio";
     if (file.type.startsWith("image/")) return "Image";
     if (file.type.startsWith("text/")) return "Text";
@@ -318,7 +394,7 @@ export default function Home() {
 
     const type = getFileType(file);
     const preview =
-      type === "Image" || type === "Audio"
+      type === "Image" || type === "Audio" || type === "Video"
         ? URL.createObjectURL(file)
         : null;
 
@@ -393,6 +469,9 @@ export default function Home() {
           reader.readAsDataURL(blob);
         });
         payload = { type: "audio", content: base64 };
+      } else if (/*selectedFile?.type === "Video"*/ false) {
+        const frames = await extractVideoFrames(selectedFile.preview, 6);
+        payload = { type: "video", frames };
       } else {
         payload = {
           type: "text",
@@ -631,6 +710,17 @@ export default function Home() {
                         <p className="mt-1 text-sm text-slate-500">Audio analysis</p>
                       </div>
                     )}
+
+                    {/* previewItem?.type === "Video" && (
+                      <div className="w-full text-center">
+                        <video
+                          src={previewItem.preview}
+                          controls
+                          className="mx-auto max-h-72 w-full rounded-xl shadow-sm"
+                        />
+                        <p className="mt-3 font-medium">{previewItem.title}</p>
+                      </div>
+                    ) */}
 
                     {previewItem &&
                       previewItem.type === "Text" &&

@@ -34,7 +34,7 @@ export async function POST(request) {
   }
 
   try {
-    const { type, content } = await request.json();
+    const { type, content, frames } = await request.json();
 
     const Groq = (await import("groq-sdk")).default;
     const groq = new Groq({ apiKey });
@@ -122,6 +122,87 @@ ${transcription}`,
         { status: 200 }
       );
     }
+
+    // if (type === "video") {
+    //   if (!frames || frames.length === 0) {
+    //     return NextResponse.json(
+    //       { error: "No video frames provided for analysis" },
+    //       { status: 400 }
+    //     );
+    //   }
+    //
+    //   const timestamps = frames.map((f) => `${f.timestamp.toFixed(1)}s`).join(", ");
+    //
+    //   const response = await groq.chat.completions.create({
+    //     model: "qwen/qwen3.6-27b",
+    //     messages: [
+    //       {
+    //         role: "user",
+    //         content: [
+    //           {
+    //             type: "text",
+    //             text: `These are ${frames.length} frames extracted from a video at timestamps: ${timestamps}.
+    //
+    // Analyze each frame for AI generation signs. Return ONLY valid JSON (no markdown, no code fences):
+    // {
+    //   "isAiGenerated": true,
+    //   "overallConfidence": 0.85,
+    //   "categories": [
+    //     {"label": "texture patterns", "score": 0.82},
+    //     {"label": "lighting consistency", "score": 0.78}
+    //   ],
+    //   "frameResults": [
+    //     {"frameIndex": 0, "confidence": 0.91, "label": "Repeating texture pattern"},
+    //     {"frameIndex": 1, "confidence": 0.85, "label": "Unnatural lighting gradient"}
+    //   ],
+    //   "analysis": "Overall analysis description"
+    // }
+    //
+    // frameIndex refers to the position in the frames array (0-based).
+    // Possible categories: texture patterns, lighting consistency, edge artifacts, color distribution, temporal consistency.`,
+    //           },
+    //           ...frames.map((f) => ({
+    //             type: "image_url",
+    //             image_url: { url: f.dataUrl },
+    //           })),
+    //         ],
+    //       },
+    //     ],
+    //     temperature: 0.1,
+    //     max_tokens: 4096,
+    //   });
+    //
+    //   const text = response.choices[0]?.message?.content || "{}";
+    //   const clean = text.replace(/```json|```/g, "").trim();
+    //   const start = clean.indexOf("{");
+    //   const end = clean.lastIndexOf("}");
+    //   const data = JSON.parse(start !== -1 && end !== -1 ? clean.slice(start, end + 1) : "{}");
+    //
+    //   const frameResults = Array.isArray(data.frameResults) ? data.frameResults : [];
+    //
+    //   const highlightedFrames = frameResults.map((fr) => {
+    //     const source = frames[fr.frameIndex];
+    //     return {
+    //       timestamp: source ? source.timestamp : 0,
+    //       frameNumber: source ? Math.round(source.timestamp * 30) : 0,
+    //       confidence: fr.confidence || 0,
+    //       label: fr.label || "AI generation indicator",
+    //       dataUrl: source ? source.dataUrl : null,
+    //     };
+    //   });
+    //
+    //   return NextResponse.json(
+    //     {
+    //       isAiGenerated: data.isAiGenerated || false,
+    //       confidence: data.overallConfidence || data.confidence || 0,
+    //       categories: Array.isArray(data.categories) ? data.categories : [],
+    //       highlightedFrames,
+    //       analysis: data.analysis || "",
+    //       mock: false,
+    //     },
+    //     { status: 200 }
+    //   );
+    // }
 
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
