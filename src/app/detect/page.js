@@ -1,0 +1,1240 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  AudioWaveform,
+  Bot,
+  FileText,
+  GraduationCap,
+  History,
+  Image as ImageIcon,
+  Menu,
+  MessageCircle,
+  Moon,
+  Paperclip,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Trash2,
+  User,
+  Video,
+  WandSparkles,
+  X,
+} from "lucide-react";
+
+const starterHistory = [
+  { id: 1, title: "Product Launch Blog Post", type: "Text", time: "2m ago" },
+  { id: 2, title: "Mountain Photo.jpg", type: "Image", time: "1h ago" },
+  { id: 3, title: "Research Summary.pdf", type: "Text", time: "3h ago" },
+  { id: 4, title: "Meeting Recording.m4a", type: "Audio", time: "5h ago" },
+  { id: 5, title: "AI Robot Concept.png", type: "Image", time: "Yesterday" },
+  { id: 6, title: "Marketing Notes.txt", type: "Text", time: "2d ago" },
+];
+const navigationItems = [
+  {
+    title: "AI Detection",
+    href: "/detect",
+    icon: Search,
+  },
+  {
+    title: "AI Masking",
+    href: "/masking",
+    icon: ShieldCheck,
+  },
+  {
+    title: "AI Humanizing",
+    href: "/humanize",
+    icon: WandSparkles,
+  },
+  {
+    title: "Quiz",
+    href: "/quiz",
+    icon: GraduationCap,
+  },
+  {
+    title: "FAQ & Feedback",
+    href: "/feedback",
+    icon: MessageCircle,
+  },
+];
+
+const detectionModes = [
+  {
+    key: "text",
+    label: "Text",
+    icon: FileText,
+    description: "Paste or upload written content",
+  },
+  {
+    key: "image",
+    label: "Image",
+    icon: ImageIcon,
+    description: "Upload JPG, PNG, or WebP",
+  },
+  {
+    key: "audio",
+    label: "Audio",
+    icon: AudioWaveform,
+    description: "Upload an audio recording",
+  },
+  {
+    key: "video",
+    label: "Video",
+    icon: Video,
+    description: "Video analysis coming soon",
+    disabled: true,
+  },
+];
+
+function TypeIcon({ type, className = "" }) {
+  if (type === "Image") return <ImageIcon className={className} />;
+  if (type === "Audio") return <AudioWaveform className={className} />;
+  if (type === "Video") return <Video className={className} />;
+  return <FileText className={className} />;
+}
+
+function HistoryThumbnail({ item }) {
+  const bg = {
+    Text: "bg-amber-100 text-amber-600 dark:bg-amber-500/15",
+    Image: "bg-cyan-100 text-cyan-600 dark:bg-cyan-500/15",
+    Audio: "bg-violet-100 text-violet-600 dark:bg-violet-500/15",
+    Video: "bg-rose-100 text-rose-600 dark:bg-rose-500/15",
+  };
+
+  return (
+    <div
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+        bg[item.type] || "bg-slate-100 text-slate-600"
+      }`}
+    >
+      <TypeIcon type={item.type} className="h-5 w-5" />
+    </div>
+  );
+}
+
+function Gauge({ value }) {
+  const r = 54;
+  const circumference = 2 * Math.PI * r;
+  const clamped = Math.min(Math.max(value ?? 0, 0), 1);
+  const offset = circumference * (1 - clamped);
+
+  let color = "stroke-teal-500";
+  if (value > 0.5) color = "stroke-amber-500";
+  if (value > 0.75) color = "stroke-rose-500";
+
+  return (
+    <div className="relative inline-flex items-center justify-center">
+      <svg width="140" height="140" className="-rotate-90">
+        <circle
+          cx="70" cy="70" r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="10"
+          className="text-slate-100 dark:text-slate-700"
+        />
+        <circle
+          cx="70" cy="70" r={r}
+          fill="none"
+          strokeWidth="10"
+          strokeLinecap="round"
+          className={`transition-all duration-1000 ${color}`}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="absolute text-3xl font-bold tabular-nums">
+        {Math.round(value * 100)}%
+      </span>
+    </div>
+  );
+}
+
+function ImageHeatmap({ src, regions }) {
+  if (!regions || regions.length === 0) return null;
+
+  return (
+    <div className="relative inline-block max-w-full">
+      <img
+        src={src}
+        alt="Analyzed"
+        className="max-h-80 w-full rounded-xl object-contain"
+      />
+      {regions.map((r, i) => (
+        <div
+          key={i}
+          className="absolute border-2 border-rose-500/70 bg-rose-500/15 rounded-lg pointer-events-none"
+          style={{
+            left: `${r.x * 100}%`,
+            top: `${r.y * 100}%`,
+            width: `${r.w * 100}%`,
+            height: `${r.h * 100}%`,
+          }}
+          title={r.label}
+        />
+      ))}
+    </div>
+  );
+}
+
+function HighlightedText({ text, sections }) {
+  if (!sections || sections.length === 0) {
+    return <p className="whitespace-pre-wrap text-sm">{text}</p>;
+  }
+
+  const sorted = [...sections].sort((a, b) => a.start - b.start);
+  const segments = [];
+  let cursor = 0;
+
+  for (const sec of sorted) {
+    if (sec.start > cursor) {
+      segments.push({ text: text.slice(cursor, sec.start), highlight: false });
+    }
+    segments.push({
+      text: text.slice(sec.start, sec.end),
+      highlight: true,
+      label: sec.label,
+    });
+    cursor = sec.end;
+  }
+
+  if (cursor < text.length) {
+    segments.push({ text: text.slice(cursor), highlight: false });
+  }
+
+  return (
+    <div className="max-h-48 overflow-y-auto rounded-xl bg-slate-50 p-4 text-left text-sm leading-relaxed dark:bg-slate-800/50">
+      {segments.map((seg, i) =>
+        seg.highlight ? (
+          <span
+            key={i}
+            className="bg-amber-200/70 text-amber-900 rounded px-0.5 dark:bg-amber-500/30 dark:text-amber-200"
+            title={seg.label}
+          >
+            {seg.text}
+          </span>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        )
+      )}
+    </div>
+  );
+}
+
+function CategoryBars({ categories }) {
+  if (!categories || categories.length === 0) return null;
+
+  return (
+    <div className="space-y-4">
+      {categories.map((cat) => {
+        const pct = Math.round(cat.score * 100);
+        return (
+          <div key={cat.label}>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                {cat.label}
+              </span>
+              <span className="text-sm font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                {pct}%
+              </span>
+            </div>
+            <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-700"
+                style={{
+                  width: `${pct}%`,
+                  background:
+                    pct > 75
+                      ? "linear-gradient(90deg, #fb923c, #f43f5e)"
+                      : pct > 50
+                        ? "linear-gradient(90deg, #34d399, #fb923c)"
+                        : "linear-gradient(90deg, #2dd4bf, #34d399)",
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function safe(arr) {
+  return Array.isArray(arr) ? arr : [];
+}
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// async function extractVideoFrames(src, count = 6) {
+//   const video = document.createElement("video");
+//   video.crossOrigin = "anonymous";
+//   video.src = src;
+//   video.muted = true;
+//   video.preload = "auto";
+//
+//   await new Promise((resolve, reject) => {
+//     video.addEventListener("loadedmetadata", resolve, { once: true });
+//     video.addEventListener("error", reject, { once: true });
+//   });
+//
+//   const duration = video.duration;
+//   const step = duration / (count + 1);
+//   const canvas = document.createElement("canvas");
+//   const ctx = canvas.getContext("2d");
+//   const frames = [];
+//
+//   for (let i = 0; i < count; i++) {
+//     const time = step * (i + 1);
+//     video.currentTime = time;
+//     await new Promise((resolve) => {
+//       video.addEventListener("seeked", resolve, { once: true });
+//     });
+//     canvas.width = video.videoWidth || 640;
+//     canvas.height = video.videoHeight || 360;
+//     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+//     frames.push({ timestamp: time, dataUrl: canvas.toDataURL("image/jpeg", 0.85) });
+//   }
+//
+//   video.pause();
+//   video.removeAttribute("src");
+//   return frames;
+// }
+
+function ResultCard({ result, previewItem, textContent }) {
+  if (!result || typeof result !== "object") return null;
+
+  const confidence = typeof result.confidence === "number" ? result.confidence : 0;
+  const regions = safe(result.regions);
+  const highlightedSections = safe(result.highlightedSections);
+  const highlightedFrames = safe(result.highlightedFrames);
+  const categories = safe(result.categories);
+  const analysis = typeof result.analysis === "string" ? result.analysis : "";
+
+  const hasImageOverlay = previewItem?.preview && regions.length > 0;
+  const hasTextHighlight = !previewItem?.preview && highlightedSections.length > 0;
+  const hasVideoFrames = false;
+
+  return (
+    <div className="mt-6 space-y-6">
+      <div className="flex flex-col items-center gap-2">
+        <Gauge value={confidence} />
+        <span className="text-sm text-slate-500 dark:text-slate-400 -mt-1">
+          AI likelihood
+        </span>
+      </div>
+
+      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all duration-1000"
+          style={{
+            width: `${confidence * 100}%`,
+            background:
+              confidence > 0.75
+                ? "linear-gradient(90deg, #fb923c, #f43f5e)"
+                : confidence > 0.5
+                  ? "linear-gradient(90deg, #34d399, #fb923c)"
+                  : "linear-gradient(90deg, #2dd4bf, #34d399)",
+          }}
+        />
+      </div>
+
+      {hasImageOverlay && (
+        <ImageHeatmap src={previewItem.preview} regions={regions} />
+      )}
+
+      {hasTextHighlight && textContent && (
+        <HighlightedText text={textContent} sections={highlightedSections} />
+      )}
+
+      {hasVideoFrames && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+            Highlighted Frames
+          </h3>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {highlightedFrames.map((f, i) => (
+              f.dataUrl ? (
+                <div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                  <img
+                    src={f.dataUrl}
+                    alt={`Frame at ${formatTime(f.timestamp)}`}
+                    className="aspect-video w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between px-3 py-2">
+                    <span className="text-xs text-slate-500">
+                      {formatTime(f.timestamp)}
+                    </span>
+                    <span className="text-xs font-bold text-rose-500">
+                      {Math.round(f.confidence * 100)}%
+                    </span>
+                  </div>
+                </div>
+              ) : null
+            ))}
+          </div>
+        </div>
+      )}
+
+      {categories.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+            Category Analysis
+          </h3>
+          <CategoryBars categories={categories} />
+        </div>
+      )}
+
+      {analysis && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">
+            Summary
+          </h3>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {analysis}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function DetectionPage() {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [darkMode, setDarkMode] = useState(false);
+
+  const [historyItems, setHistoryItems] = useState(starterHistory);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ai-detection-history");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setHistoryItems(parsed);
+        }
+      }
+    } catch {}
+  }, []);
+  const [historySearch, setHistorySearch] = useState("");
+  const [selectedHistory, setSelectedHistory] = useState(null);
+
+  const [message, setMessage] = useState("");
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const [detectMode, setDetectMode] = useState("text");
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("ai-tools-theme");
+
+    if (savedTheme === "dark") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDarkMode(true);
+    }
+  }, []);
+
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    const clean = historyItems.map(({ preview, ...rest }) => rest);
+    localStorage.setItem("ai-detection-history", JSON.stringify(clean));
+  }, [historyItems]);
+
+  const filteredHistory = historyItems.filter((item) =>
+    item.title.toLowerCase().includes(historySearch.toLowerCase())
+  );
+
+  function getFileType(file) {
+    if (file.type.startsWith("video/")) return "Video";
+    if (file.type.startsWith("audio/")) return "Audio";
+    if (file.type.startsWith("image/")) return "Image";
+    if (file.type.startsWith("text/")) return "Text";
+
+    const extension =
+      file.name.split(".").pop()?.toLowerCase();
+
+    if (
+      ["txt", "pdf", "doc", "docx"].includes(extension)
+    ) {
+      return "Text";
+    }
+
+    return "File";
+  }
+
+  function handleFileSelect(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const type = getFileType(file);
+    const preview =
+      type === "Image" || type === "Audio" || type === "Video"
+        ? URL.createObjectURL(file)
+        : null;
+
+    setSelectedFile({ file, type, preview });
+    setSelectedHistory(null);
+    setStatusMessage("");
+  }
+
+  function removeSelectedFile() {
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleDeleteHistory(id, event) {
+    event.stopPropagation();
+    setHistoryItems((items) => items.filter((item) => item.id !== id));
+    if (selectedHistory?.id === id) setSelectedHistory(null);
+  }
+
+  function toggleTheme() {
+    setDarkMode((current) => {
+      const nextMode = !current;
+
+      localStorage.setItem(
+        "ai-tools-theme",
+        nextMode ? "dark" : "light"
+      );
+
+      return nextMode;
+    });
+  }
+
+  async function handleAnalyze() {
+    const hasMessage = message.trim().length > 0;
+    const hasFile = !!selectedFile;
+
+    if (detectMode === "text" && !hasMessage && !hasFile) {
+      setStatusMessage("Enter some text or attach a file.");
+      return;
+    }
+    if (detectMode !== "text" && !hasFile) {
+      setStatusMessage("Attach a file to analyze.");
+      return;
+    }
+
+    const type =
+      detectMode === "image" ? "Image"
+        : detectMode === "audio" ? "Audio"
+          : selectedFile ? selectedFile.type : "Text";
+
+    const title =
+      selectedFile?.file?.name || message.trim().slice(0, 38) || "New scan";
+
+    const newItem = {
+      id: Date.now(),
+      title,
+      type,
+      time: "Just now",
+      preview: selectedFile?.preview || null,
+      textContent: message.trim() || null,
+    };
+
+    setHistoryItems((items) => [newItem, ...items]);
+    setSelectedHistory(newItem);
+    setIsAnalyzing(true);
+    setStatusMessage("Analyzing...");
+
+      try {
+      let payload;
+
+      if (
+        selectedFile?.type === "Image" &&
+        selectedFile.preview
+      ) {
+        const resp = await fetch(selectedFile.preview);
+        const blob = await resp.blob();
+
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+
+        payload = {
+          type: "image",
+          content: base64,
+        };
+      } else if (
+        selectedFile?.type === "Audio" &&
+        selectedFile.preview
+      ) {
+        const resp = await fetch(selectedFile.preview);
+        const blob = await resp.blob();
+
+        const base64 = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+
+        payload = {
+          type: "audio",
+          content: base64,
+        };
+      } else {
+        let textToAnalyze = message.trim();
+
+        if (
+          !textToAnalyze &&
+          selectedFile?.file &&
+          selectedFile.file.name.toLowerCase().endsWith(".txt")
+        ) {
+          textToAnalyze = await selectedFile.file.text();
+        }
+
+        if (
+          !textToAnalyze &&
+          selectedFile?.file &&
+          !selectedFile.file.name.toLowerCase().endsWith(".txt")
+        ) {
+          setStatusMessage(
+            "PDF, DOC, and DOCX text extraction is not connected yet."
+          );
+
+          setHistoryItems((items) =>
+            items.filter((item) => item.id !== newItem.id)
+          );
+
+          setSelectedHistory(null);
+          setIsAnalyzing(false);
+          return;
+        }
+
+        payload = {
+          type: "text",
+          content: textToAnalyze,
+        };
+      }
+
+      const analyzedItem = {
+        ...newItem,
+        textContent:
+          payload.type === "text"
+            ? payload.content
+            : newItem.textContent,
+      };
+
+      setHistoryItems((items) =>
+        items.map((item) =>
+          item.id === newItem.id ? analyzedItem : item
+        )
+      );
+
+      setSelectedHistory(analyzedItem);
+
+      const res = await fetch("/api/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatusMessage(data.error || "Analysis failed.");
+        setIsAnalyzing(false);
+        return;
+      }
+
+      const completedItem = {
+        ...analyzedItem,
+        result: data,
+      };
+
+      setHistoryItems((items) =>
+        items.map((item) =>
+          item.id === newItem.id ? completedItem : item
+        )
+      );
+      setSelectedHistory(completedItem);
+
+      setStatusMessage(
+        data.mock
+          ? "Demo result (set GROQ_API_KEY in .env.local for live analysis)."
+          : "Analysis complete."
+      );
+
+      setMessage("");
+      removeSelectedFile();
+    } catch {
+      setStatusMessage("Network error. Is the server running?");
+    }
+
+    setIsAnalyzing(false);
+  }
+
+  const activeResult = selectedHistory?.result || null;
+  const previewItem = selectedFile || selectedHistory || null;
+  const textContent = selectedHistory?.textContent || message.trim() || null;
+
+  const acceptMap = {
+    text: ".txt,.pdf,.doc,.docx",
+    image: "image/jpeg,image/png,image/webp",
+    audio: "audio/*",
+    video: "video/*",
+  };
+
+  const analyzeDisabled =
+  isAnalyzing ||
+  detectMode === "video" ||
+  (detectMode === "text"
+    ? !message.trim() && !selectedFile
+    : !selectedFile);
+
+  return (
+    <div className={darkMode ? "dark" : ""}>
+          <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+          <div className="flex min-h-screen">
+          {sidebarOpen && (
+            <button
+              aria-label="Close sidebar overlay"
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-30 bg-black/25 lg:hidden"
+            />
+          )}
+
+          {/* ================= SIDEBAR ================= */}
+          <aside
+            className={`fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:shrink-0 lg:translate-x-0 ${
+              sidebarOpen
+                ? "w-[310px] translate-x-0"
+                : "w-[310px] -translate-x-full lg:w-0"
+            }`}
+          >
+            <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
+              {/* Brand */}
+              <div className="flex items-center justify-between">
+                <Link href="/" className="flex items-center gap-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+
+                  <div>
+                    <h1 className="text-xl font-bold">AI Tools Hub</h1>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Your AI companion
+                    </p>
+                  </div>
+                </Link>
+
+                <button
+                  type="button"
+                  aria-label="Close sidebar"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 lg:hidden"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Main navigation */}
+              <nav className="mt-6 space-y-2">
+                {navigationItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.href === "/detect";
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex h-14 items-center gap-3 rounded-2xl border px-4 font-medium shadow-sm transition-all duration-300 ${
+                        active
+                          ? "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-500/10 dark:text-teal-300"
+                          : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-teal-300 hover:bg-slate-50 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                      <span>{item.title}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
+
+              {/* History heading */}
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Detection History</h2>
+                <History className="h-5 w-5 text-teal-600" />
+              </div>
+
+              {/* History search */}
+              <div className="relative mt-4">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(event) =>
+                    setHistorySearch(event.target.value)
+                  }
+                  placeholder="Search detection history"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 outline-none transition focus:border-teal-400 focus:ring-4 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-800 dark:focus:ring-teal-900/40"
+                />
+              </div>
+
+              {/* History list */}
+              <div className="mt-4 space-y-2">
+                {filteredHistory.map((item) => {
+                  const isSelected = selectedHistory?.id === item.id;
+
+                  return (
+                    <div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setSelectedHistory(item);
+                        setSelectedFile(null);
+                        setStatusMessage("");
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          setSelectedHistory(item);
+                          setSelectedFile(null);
+                          setStatusMessage("");
+                        }
+                      }}
+                      className={`group flex cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                        isSelected
+                          ? "border-teal-500 bg-teal-50 shadow-sm dark:bg-teal-500/10"
+                          : "border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <HistoryThumbnail item={item} />
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {item.title}
+                        </p>
+
+                        <p className="mt-0.5 text-xs text-slate-400">
+                          {item.type}
+                          {item.result && " • Analyzed"}
+                        </p>
+                      </div>
+
+                      <span className="shrink-0 text-xs text-slate-400">
+                        {item.time}
+                      </span>
+
+                      <button
+                        type="button"
+                        aria-label="Delete history item"
+                        onClick={(event) =>
+                          handleDeleteHistory(item.id, event)
+                        }
+                        className="shrink-0 rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 dark:hover:bg-red-950/30"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {filteredHistory.length === 0 && (
+                  <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">
+                    No matching detection history found.
+                  </div>
+                )}
+              </div>
+            </div>
+          </aside>
+
+          {/* ================= MAIN CONTENT ================= */}
+          <section className="min-w-0 flex-1">
+            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
+              <button
+                type="button"
+                aria-label={
+                  sidebarOpen ? "Close sidebar" : "Open sidebar"
+                }
+                onClick={() =>
+                  setSidebarOpen((current) => !current)
+                }
+                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+
+              <div className="flex items-center gap-3">
+                {/* Theme slider */}
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label="Toggle colour theme"
+                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <Sun className="h-5 w-5 text-amber-500" />
+
+                  <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
+                    <span
+                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                        darkMode ? "left-6" : "left-1"
+                      }`}
+                    />
+                  </span>
+
+                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
+                </button>
+
+                {/* Sign in */}
+                <Link
+                  href="/login"
+                  className="flex h-12 items-center gap-2 rounded-2xl border border-teal-300 bg-white px-4 font-semibold text-teal-700 shadow-sm transition hover:bg-teal-50 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-500/10"
+                >
+                  <User className="h-5 w-5" />
+                  <span className="hidden sm:inline">Sign In</span>
+                </Link>
+              </div>
+          </header>
+
+          <div className="mx-auto max-w-7xl px-5 pb-10 pt-6 sm:px-8">
+            {/* ================= HERO ================= */}
+            <section className="relative overflow-hidden rounded-[30px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 sm:p-10">
+              <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
+                <div className="max-w-xl">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white text-teal-600 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+
+                  <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
+                    Scan for{" "}
+                    <span className="text-teal-600 dark:text-teal-300">
+                      AI
+                    </span>
+                  </h1>
+
+                  <p className="mt-4 max-w-lg leading-7 text-slate-500 dark:text-slate-400">
+                    Analyze text, images, and audio with confidence
+                    scores and explainable results.
+                  </p>
+                </div>
+
+                <div className="flex h-48 w-full max-w-xs items-center justify-center rounded-[40px] border border-teal-200 bg-white/70 text-teal-600 shadow-xl backdrop-blur dark:border-teal-800 dark:bg-slate-900/70">
+                  <Bot className="h-24 w-24" />
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute -right-20 top-0 h-72 w-72 rounded-full bg-teal-100/70 blur-3xl dark:bg-teal-500/10" />
+            </section>
+
+            {/* ================= MODE CARDS ================= */}
+            <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {detectionModes.map((mode) => {
+                const Icon = mode.icon;
+                const active = detectMode === mode.key;
+
+                return (
+                  <button
+                    key={mode.key}
+                    type="button"
+                    disabled={mode.disabled}
+                    onClick={() => {
+                      setDetectMode(mode.key);
+                      removeSelectedFile();
+                      setMessage("");
+                      setStatusMessage("");
+                      setSelectedHistory(null);
+                    }}
+                    className={`rounded-2xl border p-4 text-left shadow-sm transition-all duration-300 ${
+                      active
+                        ? "border-teal-400 bg-teal-50 ring-4 ring-teal-100 dark:border-teal-700 dark:bg-teal-500/10 dark:ring-teal-900/30"
+                        : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    } disabled:cursor-not-allowed disabled:opacity-50`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                          active
+                            ? "bg-teal-600 text-white"
+                            : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+
+                      <div>
+                        <p className="font-semibold">{mode.label}</p>
+
+                        <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                          {mode.description}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* ================= DETECTION WORKSPACE ================= */}
+            <section className="mt-6 rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold">
+                    {detectMode === "text" && "Text analysis"}
+                    {detectMode === "image" && "Image analysis"}
+                    {detectMode === "audio" && "Audio analysis"}
+                    {detectMode === "video" && "Video analysis"}
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    Add content below and start the detection process.
+                  </p>
+                </div>
+
+                <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                  {detectMode}
+                </span>
+              </div>
+
+              {/* Preview */}
+              <div className="mt-6 flex min-h-64 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-teal-200 bg-gradient-to-br from-white to-cyan-50/70 p-5 dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/30">
+                {!previewItem && !activeResult && (
+                  <div className="text-center">
+                    <div className="mx-auto flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                      {detectMode === "text" && (
+                        <FileText className="h-9 w-9 text-teal-500" />
+                      )}
+
+                      {detectMode === "image" && (
+                        <ImageIcon className="h-9 w-9 text-teal-500" />
+                      )}
+
+                      {detectMode === "audio" && (
+                        <AudioWaveform className="h-9 w-9 text-teal-500" />
+                      )}
+
+                      {detectMode === "video" && (
+                        <Video className="h-9 w-9 text-teal-500" />
+                      )}
+                    </div>
+
+                    <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+                      Your selected content will appear here.
+                    </p>
+                  </div>
+                )}
+
+                {previewItem?.type === "Image" &&
+                  previewItem.preview && (
+                    <div className="w-full text-center">
+                      <div className="mx-auto max-w-md">
+                        {Array.isArray(activeResult?.regions) &&
+                        activeResult.regions.length > 0 ? (
+                          <ImageHeatmap
+                            src={previewItem.preview}
+                            regions={activeResult.regions}
+                          />
+                        ) : (
+                          <img
+                            src={previewItem.preview}
+                            alt="Selected preview"
+                            className="mx-auto max-h-72 w-full rounded-xl object-contain shadow-sm"
+                          />
+                        )}
+                      </div>
+
+                      <p className="mt-3 font-medium">
+                        {previewItem.title ||
+                          previewItem.file?.name}
+                      </p>
+                    </div>
+                  )}
+
+                {previewItem?.type === "Audio" && (
+                  <div className="w-full text-center">
+                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 dark:bg-violet-500/15">
+                      <AudioWaveform className="h-9 w-9" />
+                    </div>
+
+                    <p className="mt-4 font-semibold">
+                      {previewItem.title ||
+                        previewItem.file?.name}
+                    </p>
+
+                    {previewItem.preview && (
+                      <audio
+                        controls
+                        src={previewItem.preview}
+                        className="mx-auto mt-4 w-full max-w-md"
+                      />
+                    )}
+                  </div>
+                )}
+
+                {previewItem?.type === "Text" && (
+                  <div className="w-full">
+                    {Array.isArray(
+                      activeResult?.highlightedSections
+                    ) &&
+                    activeResult.highlightedSections.length > 0 &&
+                    textContent ? (
+                      <HighlightedText
+                        text={textContent}
+                        sections={
+                          activeResult.highlightedSections
+                        }
+                      />
+                    ) : (
+                      <div className="text-center">
+                        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-teal-100 text-teal-600 dark:bg-teal-500/15">
+                          <FileText className="h-9 w-9" />
+                        </div>
+
+                        <p className="mt-4 font-semibold">
+                          {previewItem.title || previewItem.file?.name}
+                        </p>
+
+                        <p className="mt-1 text-sm text-slate-500">
+                          Text detection
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Selected file */}
+              {selectedFile && (
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3 text-sm dark:bg-slate-800">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <TypeIcon
+                      type={selectedFile.type}
+                      className="h-4 w-4 shrink-0 text-teal-500"
+                    />
+
+                    <span className="truncate">
+                      {selectedFile.file.name}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Remove selected file"
+                    onClick={removeSelectedFile}
+                    className="ml-3 rounded-lg p-1 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Text input */}
+              {detectMode === "text" && (
+                <div className="mt-4">
+                  <label
+                    htmlFor="detection-text"
+                    className="mb-2 block text-sm font-semibold"
+                  >
+                    Text to analyze
+                  </label>
+
+                  <textarea
+                    id="detection-text"
+                    value={message}
+                    onChange={(event) =>
+                      setMessage(event.target.value)
+                    }
+                    rows={7}
+                    placeholder="Paste the text you want to analyze..."
+                    className="w-full resize-y rounded-2xl border border-slate-200 bg-white p-4 leading-7 outline-none transition focus:border-teal-400 focus:ring-4 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-800 dark:focus:ring-teal-900/40"
+                  />
+
+                  <div className="mt-2 flex justify-end">
+                    <span className="text-xs text-slate-400">
+                      {message.length} characters
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* File upload and Analyze button */}
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={acceptMap[detectMode]}
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+
+                {/* Attachment button */}
+                <button
+                  type="button"
+                  disabled={isAnalyzing || detectMode === "video"}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                >
+                  <Paperclip className="h-5 w-5" />
+
+                  {detectMode === "text"
+                    ? "Attach document"
+                    : `Choose ${detectMode}`}
+                </button>
+
+                {/* Analyze button */}
+                <button
+                  type="button"
+                  onClick={handleAnalyze}
+                  disabled={analyzeDisabled}
+                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 font-semibold text-white shadow-lg shadow-teal-600/20 transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Sparkles
+                    className={`h-5 w-5 ${
+                      isAnalyzing ? "animate-spin" : ""
+                    }`}
+                  />
+
+                  {isAnalyzing
+                    ? "Analyzing..."
+                    : "Analyze content"}
+                </button>
+              </div>
+
+              {statusMessage && (
+                <div className="mt-4 rounded-xl bg-teal-50 px-4 py-3 text-center text-sm text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                  {isAnalyzing && (
+                    <Sparkles className="mr-2 inline-block h-4 w-4 animate-pulse" />
+                  )}
+
+                  {statusMessage}
+                </div>
+              )}
+            </section>
+
+            {/* ================= RESULTS ================= */}
+            {activeResult && (
+              <section className="mt-6 rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+                <div>
+                  <p className="text-sm font-semibold text-teal-600 dark:text-teal-300">
+                    Analysis complete
+                  </p>
+
+                  <h2 className="mt-1 text-2xl font-bold">
+                    Detection results
+                  </h2>
+                </div>
+
+                <ResultCard
+                  result={activeResult}
+                  previewItem={previewItem}
+                  textContent={textContent}
+                />
+              </section>
+            )}
+          </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

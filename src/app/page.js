@@ -1,342 +1,208 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
-  AudioWaveform,
+  ArrowRight,
   Bot,
+  ChevronDown,
   FileText,
-  Image as ImageIcon,
+  GraduationCap,
+  History,
   Menu,
+  MessageCircle,
   Moon,
-  Paperclip,
   Search,
+  ShieldCheck,
   Sparkles,
   Sun,
-  Trash2,
-  Video,
-  X,
+  User,
+  WandSparkles,
 } from "lucide-react";
 
-const starterHistory = [
-  { id: 1, title: "Product Launch Blog Post", type: "Text", time: "2m ago" },
-  { id: 2, title: "Mountain Photo.jpg", type: "Image", time: "1h ago" },
-  { id: 3, title: "Research Summary.pdf", type: "Text", time: "3h ago" },
-  { id: 4, title: "Meeting Recording.m4a", type: "Audio", time: "5h ago" },
-  { id: 5, title: "AI Robot Concept.png", type: "Image", time: "Yesterday" },
-  { id: 6, title: "Marketing Notes.txt", type: "Text", time: "2d ago" },
+const tools = [
+  {
+    title: "AI Detection",
+    description:
+      "Analyze text, images, audio, and videos for AI-generated patterns.",
+    href: "/detect",
+    icon: Search,
+    accent:
+      "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300",
+    button:
+      "border-cyan-200 text-cyan-700 hover:bg-cyan-50 dark:border-cyan-800 dark:text-cyan-300 dark:hover:bg-cyan-500/10",
+    preview: "detection",
+  },
+  {
+    title: "AI Masking",
+    description:
+      "Mask likely AI patterns for review, comparison, and learning.",
+    href: "/masking",
+    icon: ShieldCheck,
+    accent:
+      "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300",
+    button:
+      "border-violet-200 text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-500/10",
+    preview: "masking",
+  },
+  {
+    title: "AI Humanizing",
+    description:
+      "Improve clarity, flow, tone, and naturalness in generated text.",
+    href: "/humanize",
+    icon: WandSparkles,
+    accent:
+      "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300",
+    button:
+      "border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-500/10",
+    preview: "humanize",
+  },
+  {
+    title: "Quiz",
+    description:
+      "Test your ability to recognize AI-generated content and build a streak.",
+    href: "/quiz",
+    icon: GraduationCap,
+    accent:
+      "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
+    button:
+      "border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-500/10",
+    preview: "quiz",
+  },
 ];
 
-function TypeIcon({ type, className = "" }) {
-  if (type === "Image") return <ImageIcon className={className} />;
-  if (type === "Audio") return <AudioWaveform className={className} />;
-  if (type === "Video") return <Video className={className} />;
-  return <FileText className={className} />;
-}
+const recentItems = [
+  {
+    id: 1,
+    title: "Marketing Blog Post",
+    category: "AI Detection",
+    time: "Today, 2:45 PM",
+    icon: FileText,
+    style:
+      "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300",
+  },
+  {
+    id: 2,
+    title: "Product Description",
+    category: "AI Masking",
+    time: "Yesterday, 11:10 AM",
+    icon: ShieldCheck,
+    style:
+      "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300",
+  },
+  {
+    id: 3,
+    title: "Sample Quiz Set",
+    category: "Quiz",
+    time: "May 18, 9:32 AM",
+    icon: GraduationCap,
+    style:
+      "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
+  },
+  {
+    id: 4,
+    title: "Feedback Submission",
+    category: "FAQ & Feedback",
+    time: "May 17, 4:20 PM",
+    icon: MessageCircle,
+    style:
+      "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300",
+  },
+];
 
-function HistoryThumbnail({ item }) {
-  const bg = {
-    Text: "bg-amber-100 text-amber-600 dark:bg-amber-500/15",
-    Image: "bg-cyan-100 text-cyan-600 dark:bg-cyan-500/15",
-    Audio: "bg-violet-100 text-violet-600 dark:bg-violet-500/15",
-    Video: "bg-rose-100 text-rose-600 dark:bg-rose-500/15",
-  };
-
-  return (
-    <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-        bg[item.type] || "bg-slate-100 text-slate-600"
-      }`}
-    >
-      <TypeIcon type={item.type} className="h-5 w-5" />
-    </div>
-  );
-}
-
-function Gauge({ value }) {
-  const r = 54;
-  const circumference = 2 * Math.PI * r;
-  const clamped = Math.min(Math.max(value ?? 0, 0), 1);
-  const offset = circumference * (1 - clamped);
-
-  let color = "stroke-teal-500";
-  if (value > 0.5) color = "stroke-amber-500";
-  if (value > 0.75) color = "stroke-rose-500";
-
-  return (
-    <div className="relative inline-flex items-center justify-center">
-      <svg width="140" height="140" className="-rotate-90">
-        <circle
-          cx="70" cy="70" r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="10"
-          className="text-slate-100 dark:text-slate-700"
-        />
-        <circle
-          cx="70" cy="70" r={r}
-          fill="none"
-          strokeWidth="10"
-          strokeLinecap="round"
-          className={`transition-all duration-1000 ${color}`}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <span className="absolute text-3xl font-bold tabular-nums">
-        {Math.round(value * 100)}%
-      </span>
-    </div>
-  );
-}
-
-function ImageHeatmap({ src, regions }) {
-  if (!regions || regions.length === 0) return null;
-
-  return (
-    <div className="relative inline-block max-w-full">
-      <img
-        src={src}
-        alt="Analyzed"
-        className="max-h-80 w-full rounded-xl object-contain"
-      />
-      {regions.map((r, i) => (
-        <div
-          key={i}
-          className="absolute border-2 border-rose-500/70 bg-rose-500/15 rounded-lg pointer-events-none"
-          style={{
-            left: `${r.x * 100}%`,
-            top: `${r.y * 100}%`,
-            width: `${r.w * 100}%`,
-            height: `${r.h * 100}%`,
-          }}
-          title={r.label}
-        />
-      ))}
-    </div>
-  );
-}
-
-function HighlightedText({ text, sections }) {
-  if (!sections || sections.length === 0) {
-    return <p className="whitespace-pre-wrap text-sm">{text}</p>;
-  }
-
-  const sorted = [...sections].sort((a, b) => a.start - b.start);
-  const segments = [];
-  let cursor = 0;
-
-  for (const sec of sorted) {
-    if (sec.start > cursor) {
-      segments.push({ text: text.slice(cursor, sec.start), highlight: false });
-    }
-    segments.push({
-      text: text.slice(sec.start, sec.end),
-      highlight: true,
-      label: sec.label,
-    });
-    cursor = sec.end;
-  }
-
-  if (cursor < text.length) {
-    segments.push({ text: text.slice(cursor), highlight: false });
-  }
-
-  return (
-    <div className="max-h-48 overflow-y-auto rounded-xl bg-slate-50 p-4 text-left text-sm leading-relaxed dark:bg-slate-800/50">
-      {segments.map((seg, i) =>
-        seg.highlight ? (
-          <span
-            key={i}
-            className="bg-amber-200/70 text-amber-900 rounded px-0.5 dark:bg-amber-500/30 dark:text-amber-200"
-            title={seg.label}
-          >
-            {seg.text}
-          </span>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        )
-      )}
-    </div>
-  );
-}
-
-function CategoryBars({ categories }) {
-  if (!categories || categories.length === 0) return null;
-
-  return (
-    <div className="space-y-4">
-      {categories.map((cat) => {
-        const pct = Math.round(cat.score * 100);
-        return (
-          <div key={cat.label}>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                {cat.label}
-              </span>
-              <span className="text-sm font-bold tabular-nums text-slate-500 dark:text-slate-400">
-                {pct}%
-              </span>
-            </div>
-            <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-700"
-                style={{
-                  width: `${pct}%`,
-                  background:
-                    pct > 75
-                      ? "linear-gradient(90deg, #fb923c, #f43f5e)"
-                      : pct > 50
-                        ? "linear-gradient(90deg, #34d399, #fb923c)"
-                        : "linear-gradient(90deg, #2dd4bf, #34d399)",
-                }}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function safe(arr) {
-  return Array.isArray(arr) ? arr : [];
-}
-
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-// async function extractVideoFrames(src, count = 6) {
-//   const video = document.createElement("video");
-//   video.crossOrigin = "anonymous";
-//   video.src = src;
-//   video.muted = true;
-//   video.preload = "auto";
-//
-//   await new Promise((resolve, reject) => {
-//     video.addEventListener("loadedmetadata", resolve, { once: true });
-//     video.addEventListener("error", reject, { once: true });
-//   });
-//
-//   const duration = video.duration;
-//   const step = duration / (count + 1);
-//   const canvas = document.createElement("canvas");
-//   const ctx = canvas.getContext("2d");
-//   const frames = [];
-//
-//   for (let i = 0; i < count; i++) {
-//     const time = step * (i + 1);
-//     video.currentTime = time;
-//     await new Promise((resolve) => {
-//       video.addEventListener("seeked", resolve, { once: true });
-//     });
-//     canvas.width = video.videoWidth || 640;
-//     canvas.height = video.videoHeight || 360;
-//     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-//     frames.push({ timestamp: time, dataUrl: canvas.toDataURL("image/jpeg", 0.85) });
-//   }
-//
-//   video.pause();
-//   video.removeAttribute("src");
-//   return frames;
-// }
-
-function ResultCard({ result, previewItem, textContent }) {
-  if (!result || typeof result !== "object") return null;
-
-  const confidence = typeof result.confidence === "number" ? result.confidence : 0;
-  const regions = safe(result.regions);
-  const highlightedSections = safe(result.highlightedSections);
-  const highlightedFrames = safe(result.highlightedFrames);
-  const categories = safe(result.categories);
-  const analysis = typeof result.analysis === "string" ? result.analysis : "";
-
-  const hasImageOverlay = previewItem?.preview && regions.length > 0;
-  const hasTextHighlight = !previewItem?.preview && highlightedSections.length > 0;
-  const hasVideoFrames = false;
-
-  return (
-    <div className="mt-6 space-y-6">
-      <div className="flex flex-col items-center gap-2">
-        <Gauge value={confidence} />
-        <span className="text-sm text-slate-500 dark:text-slate-400 -mt-1">
-          AI likelihood
-        </span>
-      </div>
-
-      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-1000"
-          style={{
-            width: `${confidence * 100}%`,
-            background:
-              confidence > 0.75
-                ? "linear-gradient(90deg, #fb923c, #f43f5e)"
-                : confidence > 0.5
-                  ? "linear-gradient(90deg, #34d399, #fb923c)"
-                  : "linear-gradient(90deg, #2dd4bf, #34d399)",
-          }}
-        />
-      </div>
-
-      {hasImageOverlay && (
-        <ImageHeatmap src={previewItem.preview} regions={regions} />
-      )}
-
-      {hasTextHighlight && textContent && (
-        <HighlightedText text={textContent} sections={highlightedSections} />
-      )}
-
-      {hasVideoFrames && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
-          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Highlighted Frames
-          </h3>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {highlightedFrames.map((f, i) => (
-              f.dataUrl ? (
-                <div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
-                  <img
-                    src={f.dataUrl}
-                    alt={`Frame at ${formatTime(f.timestamp)}`}
-                    className="aspect-video w-full object-cover"
-                  />
-                  <div className="flex items-center justify-between px-3 py-2">
-                    <span className="text-xs text-slate-500">
-                      {formatTime(f.timestamp)}
-                    </span>
-                    <span className="text-xs font-bold text-rose-500">
-                      {Math.round(f.confidence * 100)}%
-                    </span>
-                  </div>
-                </div>
-              ) : null
-            ))}
-          </div>
+function ToolPreview({ type }) {
+  if (type === "detection") {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <div className="mb-2 flex items-center justify-between text-xs">
+          <span className="text-rose-500">AI-generated</span>
+          <span className="font-semibold">82%</span>
         </div>
-      )}
 
-      {categories.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
-          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Category Analysis
-          </h3>
-          <CategoryBars categories={categories} />
+        <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div className="h-full w-[82%] rounded-full bg-rose-400" />
         </div>
-      )}
 
-      {analysis && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Summary
-          </h3>
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            {analysis}
+        <div className="mb-2 mt-3 flex items-center justify-between text-xs">
+          <span className="text-emerald-600">Human-written</span>
+          <span className="font-semibold">18%</span>
+        </div>
+
+        <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+          <div className="h-full w-[18%] rounded-full bg-emerald-400" />
+        </div>
+      </div>
+    );
+  }
+
+  if (type === "masking") {
+    return (
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <div>
+          <p className="mb-2 text-[10px] font-semibold uppercase text-slate-400">
+            Original
           </p>
+
+          <div className="space-y-1.5">
+            <div className="h-2 w-full rounded bg-violet-200 dark:bg-violet-500/30" />
+            <div className="h-2 w-4/5 rounded bg-violet-200 dark:bg-violet-500/30" />
+          </div>
         </div>
-      )}
+
+        <div>
+          <p className="mb-2 text-[10px] font-semibold uppercase text-slate-400">
+            Masked
+          </p>
+
+          <div className="flex gap-1.5">
+            <div className="h-2 w-1/4 rounded bg-teal-300" />
+            <div className="h-2 w-1/5 rounded bg-slate-300 dark:bg-slate-600" />
+            <div className="h-2 flex-1 rounded bg-teal-300" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (type === "humanize") {
+    return (
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+        <div className="space-y-1.5">
+          <div className="h-2 w-full rounded bg-slate-300 dark:bg-slate-600" />
+          <div className="h-2 w-4/5 rounded bg-slate-300 dark:bg-slate-600" />
+        </div>
+
+        <ArrowRight className="mx-auto my-2 h-4 w-4 text-emerald-500" />
+
+        <div className="space-y-1.5">
+          <div className="h-2 w-full rounded bg-emerald-300 dark:bg-emerald-500/40" />
+          <div className="h-2 w-3/4 rounded bg-emerald-300 dark:bg-emerald-500/40" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+      <div className="mb-3 flex items-end justify-between gap-2">
+        <div className="flex flex-1 items-end gap-1">
+          {[30, 48, 42, 67, 82].map((height, index) => (
+            <div
+              key={index}
+              className="flex-1 rounded-t bg-amber-300 dark:bg-amber-500/50"
+              style={{ height }}
+            />
+          ))}
+        </div>
+
+        <div className="flex h-14 w-14 items-center justify-center rounded-full border-[6px] border-amber-300 text-sm font-bold dark:border-amber-500/50">
+          85%
+        </div>
+      </div>
+
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Your current quiz progress
+      </p>
     </div>
   );
 }
@@ -344,536 +210,306 @@ function ResultCard({ result, previewItem, textContent }) {
 export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
-
-  const [historyItems, setHistoryItems] = useState(starterHistory);
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ai-detection-history");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setHistoryItems(parsed);
-        }
-      }
-    } catch {}
+    const savedTheme = localStorage.getItem("ai-tools-theme");
+
+    if (savedTheme === "dark") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDarkMode(true);
+    }
   }, []);
-  const [historySearch, setHistorySearch] = useState("");
-  const [selectedHistory, setSelectedHistory] = useState(null);
 
-  const [message, setMessage] = useState("");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  function toggleTheme() {
+    setDarkMode((current) => {
+      const nextMode = !current;
 
-  const [detectMode, setDetectMode] = useState("text");
-
-  const fileInputRef = useRef(null);
-
-  useEffect(() => {
-    const clean = historyItems.map(({ preview, ...rest }) => rest);
-    localStorage.setItem("ai-detection-history", JSON.stringify(clean));
-  }, [historyItems]);
-
-  const filteredHistory = historyItems.filter((item) =>
-    item.title.toLowerCase().includes(historySearch.toLowerCase())
-  );
-
-  function getFileType(file) {
-    if (file.type.startsWith("video/")) return "Video";
-    if (file.type.startsWith("audio/")) return "Audio";
-    if (file.type.startsWith("image/")) return "Image";
-    if (file.type.startsWith("text/")) return "Text";
-    return "File";
-  }
-
-  function handleFileSelect(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const type = getFileType(file);
-    const preview =
-      type === "Image" || type === "Audio" || type === "Video"
-        ? URL.createObjectURL(file)
-        : null;
-
-    setSelectedFile({ file, type, preview });
-    setSelectedHistory(null);
-    setStatusMessage("");
-  }
-
-  function removeSelectedFile() {
-    setSelectedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  }
-
-  function handleDeleteHistory(id, event) {
-    event.stopPropagation();
-    setHistoryItems((items) => items.filter((item) => item.id !== id));
-    if (selectedHistory?.id === id) setSelectedHistory(null);
-  }
-
-  async function handleAnalyze() {
-    const hasMessage = message.trim().length > 0;
-    const hasFile = !!selectedFile;
-
-    if (detectMode === "text" && !hasMessage && !hasFile) {
-      setStatusMessage("Enter some text or attach a file.");
-      return;
-    }
-    if (detectMode !== "text" && !hasFile) {
-      setStatusMessage("Attach a file to analyze.");
-      return;
-    }
-
-    const type =
-      detectMode === "image" ? "Image"
-        : detectMode === "audio" ? "Audio"
-          : selectedFile ? selectedFile.type : "Text";
-
-    const title =
-      selectedFile?.file?.name || message.trim().slice(0, 38) || "New scan";
-
-    const newItem = {
-      id: Date.now(),
-      title,
-      type,
-      time: "Just now",
-      preview: selectedFile?.preview || null,
-      textContent: message.trim() || null,
-    };
-
-    setHistoryItems((items) => [newItem, ...items]);
-    setSelectedHistory(newItem);
-    setIsAnalyzing(true);
-    setStatusMessage("Analyzing...");
-
-    try {
-      let payload;
-      if (selectedFile?.type === "Image" && selectedFile.preview) {
-        const resp = await fetch(selectedFile.preview);
-        const blob = await resp.blob();
-        const base64 = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(blob);
-        });
-        payload = { type: "image", content: base64 };
-      } else if (selectedFile?.type === "Audio") {
-        const resp = await fetch(selectedFile.preview);
-        const blob = await resp.blob();
-        const base64 = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(blob);
-        });
-        payload = { type: "audio", content: base64 };
-      } else if (/*selectedFile?.type === "Video"*/ false) {
-        const frames = await extractVideoFrames(selectedFile.preview, 6);
-        payload = { type: "video", frames };
-      } else {
-        payload = {
-          type: "text",
-          content: message.trim() || selectedFile?.file?.name || "",
-        };
-      }
-
-      const res = await fetch("/api/detect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setStatusMessage(data.error || "Analysis failed.");
-        setIsAnalyzing(false);
-        return;
-      }
-
-      const completedItem = { ...newItem, result: data };
-
-      setHistoryItems((items) =>
-        items.map((item) =>
-          item.id === newItem.id ? completedItem : item
-        )
-      );
-      setSelectedHistory(completedItem);
-
-      setStatusMessage(
-        data.mock
-          ? "Demo result (set GROQ_API_KEY in .env.local for live analysis)."
-          : "Analysis complete."
+      localStorage.setItem(
+        "ai-tools-theme",
+        nextMode ? "dark" : "light"
       );
 
-      setMessage("");
-      removeSelectedFile();
-    } catch {
-      setStatusMessage("Network error. Is the server running?");
-    }
-
-    setIsAnalyzing(false);
+      return nextMode;
+    });
   }
 
-  const activeResult = selectedHistory?.result || null;
-  const previewItem = selectedFile || selectedHistory || null;
-  const textContent = selectedHistory?.textContent || message.trim() || null;
-
-  const acceptMap = {
-    text: "image/*,video/*,.txt,.pdf",
-    image: "image/*",
-    audio: "audio/*",
-  };
+  const displayedHistory = showAllHistory
+    ? recentItems
+    : recentItems.slice(0, 3);
 
   return (
     <div className={darkMode ? "dark" : ""}>
-      <main className="h-screen overflow-hidden bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <div className="flex h-full">
+          <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">        
+            <div className="flex min-h-screen">
           {sidebarOpen && (
             <button
+              type="button"
               aria-label="Close sidebar overlay"
               onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 z-30 bg-black/25 lg:hidden"
+              className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden"
             />
           )}
 
-          {/* ================= HISTORY SIDEBAR ================= */}
+          {/* Sidebar */}
           <aside
-            className={`fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:static lg:shrink-0 lg:translate-x-0 ${
+            className={`fixed inset-y-0 left-0 z-40 overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
               sidebarOpen
-                ? "w-[330px] translate-x-0"
-                : "w-[330px] -translate-x-full lg:w-0"
+                ? "w-[310px] translate-x-0"
+                : "w-[310px] -translate-x-full lg:w-0"
             }`}
           >
-            <div className="flex h-full w-[330px] flex-col p-5">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  aria-label="Close history sidebar"
-                  onClick={() => setSidebarOpen(false)}
-                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-100 bg-cyan-50 transition hover:bg-cyan-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
-                <h2 className="text-lg font-semibold">History</h2>
+                <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
+                  <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+
+                <div>
+                  <h1 className="text-xl font-bold">AI Tools Hub</h1>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Your AI companion
+                  </p>
+                </div>
               </div>
 
-              <div className="relative mt-5">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search history"
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 outline-none transition focus:border-teal-400 focus:ring-4 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-800 dark:focus:ring-teal-900/40"
-                />
-              </div>
+              <nav className="mt-6 space-y-2">
+                {tools.map((tool) => {
+                  const Icon = tool.icon;
 
-              <div className="no-scrollbar mt-5 flex-1 space-y-2 overflow-y-auto pr-1">
-                {filteredHistory.map((item) => {
-                  const isSelected = selectedHistory?.id === item.id;
                   return (
-                    <div
-                      key={item.id}
-                      className={`group flex items-center gap-3 rounded-2xl border p-3 text-left transition cursor-pointer ${
-                        isSelected
-                          ? "border-teal-500 bg-teal-50 shadow-sm dark:bg-teal-500/10"
-                          : "border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                      }`}
-                      onClick={() => {
-                        setSelectedHistory(item);
-                        setSelectedFile(null);
-                        setStatusMessage("");
-                      }}
+                    <Link
+                      key={tool.href}
+                      href={tool.href}
+                      className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
                     >
-                      <HistoryThumbnail item={item} />
+                      <Icon className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                      <span>{tool.title}</span>
+                    </Link>
+                  );
+                })}
+
+                <Link
+                  href="/feedback"
+                  className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
+                >
+                  <MessageCircle className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                  FAQ & Feedback
+                </Link>
+              </nav>
+
+              <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
+
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">History</h2>
+                <History className="h-5 w-5 text-teal-600" />
+              </div>
+
+                  <div className="mt-4 space-y-3">
+                    {displayedHistory.map((item) => {
+                  const Icon = item.icon;
+
+                  return (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    >
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.style}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold">
                           {item.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {item.type}
-                          {item.result && " • Analyzed"}
+
+                        <p className="mt-0.5 truncate text-xs text-slate-400">
+                          {item.time}
                         </p>
+
+                        <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                          {item.category}
+                        </span>
                       </div>
-
-                      <span className="shrink-0 text-xs text-slate-400">
-                        {item.time}
-                      </span>
-
-                      <button
-                        type="button"
-                        aria-label="Delete history item"
-                        onClick={(e) => handleDeleteHistory(item.id, e)}
-                        className="shrink-0 rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100 dark:hover:bg-red-950/30"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    </button>
                   );
                 })}
-
-                {filteredHistory.length === 0 && (
-                  <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">
-                    No matching history found.
-                  </div>
-                )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowAllHistory((current) => !current)}
+                className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl border border-teal-300 font-semibold text-teal-700 transition hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-500/10"
+              >
+                {showAllHistory ? "Show Less" : "Show More"}
+                <ChevronDown
+                  className={`h-4 w-4 transition ${
+                    showAllHistory ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
             </div>
           </aside>
 
-          {/* ================= MAIN CONTENT ================= */}
-          <section className="relative min-w-0 flex-1 overflow-hidden">
-            {!sidebarOpen && (
+          {/* Main content */}
+          <section className="min-w-0 flex-1">
+            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
               <button
                 type="button"
-                aria-label="Open history sidebar"
-                onClick={() => setSidebarOpen(true)}
-                className="absolute left-5 top-5 z-20 flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                aria-label={
+                  sidebarOpen ? "Close navigation" : "Open navigation"
+                }
+                onClick={() => setSidebarOpen((current) => !current)}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
               >
                 <Menu className="h-5 w-5" />
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setDarkMode((curr) => !curr)}
-              className="absolute right-5 top-5 z-20 flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-sm font-medium shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-            >
-              {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-              <span className="hidden sm:inline">
-                {darkMode ? "Light mode" : "Dark mode"}
-              </span>
-            </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label="Toggle colour theme"
+                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <Sun className="h-5 w-5 text-amber-500" />
 
-            <div className="h-full overflow-y-auto px-4 pb-52 pt-24 sm:px-8">
-              <div className="mx-auto max-w-3xl">
-                <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-900 sm:p-10">
-                  <div className="text-center">
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-cyan-100 to-teal-100 text-teal-600 dark:from-teal-500/20 dark:to-cyan-500/20">
-                      <Bot className="h-10 w-10" />
-                    </div>
-
-                    <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
-                      Welcome, how can I help?
-                    </h1>
-
-                    <p className="mx-auto mt-3 max-w-lg text-slate-500 dark:text-slate-400">
-                      Paste text or upload an image, video, or
-                      document to check whether it may be
-                      AI-generated.
-                    </p>
-                  </div>
-
-                  {/* Analysis preview */}
-                  <div className="mt-7 flex min-h-60 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-teal-200 bg-gradient-to-br from-white to-cyan-50/70 p-5 dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/30">
-                    {!previewItem && !activeResult && (
-                      <div className="text-center">
-                        <div className="mx-auto flex h-20 w-24 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                          <ImageIcon className="h-9 w-9 text-teal-500" />
-                        </div>
-                        <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
-                          Your selected content will appear here.
-                        </p>
-                      </div>
-                    )}
-
-                    {previewItem?.type === "Image" && previewItem.preview && (
-                      <div className="w-full text-center">
-                        <div className="mx-auto max-w-md">
-                          {Array.isArray(activeResult?.regions) && activeResult.regions.length > 0 ? (
-                            <ImageHeatmap
-                              src={previewItem.preview}
-                              regions={activeResult.regions}
-                            />
-                          ) : (
-                            <img
-                              src={previewItem.preview}
-                              alt="Preview"
-                              className="mx-auto max-h-60 w-full rounded-xl object-contain shadow-sm"
-                            />
-                          )}
-                        </div>
-                        <p className="mt-3 font-medium">{previewItem.title}</p>
-                      </div>
-                    )}
-
-                    {previewItem?.type === "Audio" && (
-                      <div className="w-full text-center">
-                        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 dark:bg-violet-500/15">
-                          <AudioWaveform className="h-9 w-9" />
-                        </div>
-                        <p className="mt-4 font-semibold">{previewItem.title}</p>
-                        <p className="mt-1 text-sm text-slate-500">Audio analysis</p>
-                      </div>
-                    )}
-
-                    {/* previewItem?.type === "Video" && (
-                      <div className="w-full text-center">
-                        <video
-                          src={previewItem.preview}
-                          controls
-                          className="mx-auto max-h-72 w-full rounded-xl shadow-sm"
-                        />
-                        <p className="mt-3 font-medium">{previewItem.title}</p>
-                      </div>
-                    ) */}
-
-                    {previewItem &&
-                      previewItem.type === "Text" &&
-                      (Array.isArray(activeResult?.highlightedSections) &&
-                      activeResult.highlightedSections.length > 0 &&
-                      textContent ? (
-                        <div className="w-full">
-                          <HighlightedText
-                            text={textContent}
-                            sections={activeResult.highlightedSections}
-                          />
-                        </div>
-                      ) : (
-                        <div className="text-center">
-                          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-teal-100 text-teal-600 dark:bg-teal-500/15">
-                            <TypeIcon type="Text" className="h-9 w-9" />
-                          </div>
-                          <p className="mt-4 font-semibold">{previewItem.title}</p>
-                          <p className="mt-1 text-sm text-slate-500">Text detection</p>
-                        </div>
-                      ))}
-                  </div>
-
-                  {statusMessage && (
-                    <div className="mt-4 rounded-xl bg-teal-50 px-4 py-3 text-center text-sm text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                      {isAnalyzing && (
-                        <Sparkles className="mr-2 inline-block h-4 w-4 animate-pulse" />
-                      )}
-                      {statusMessage}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {activeResult && (
-                <div className="mt-6">
-                  <ResultCard
-                    result={activeResult}
-                    previewItem={previewItem}
-                    textContent={textContent}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* ================= DETECTION MODE + INPUT ================= */}
-            <div className="absolute bottom-5 left-4 right-4 z-20 sm:left-8 sm:right-8">
-              <div className="mx-auto max-w-5xl">
-                {/* Mode selector */}
-                <div className="mb-3 flex items-center gap-2">
-                  {[
-                    { key: "text", label: "Text" },
-                    { key: "image", label: "Image" },
-                    { key: "audio", label: "Voice" },
-                  ].map((mode) => (
-                    <button
-                      key={mode.key}
-                      type="button"
-                      onClick={() => {
-                        setDetectMode(mode.key);
-                        removeSelectedFile();
-                      }}
-                      className={`flex h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-medium transition ${
-                        detectMode === mode.key
-                          ? "bg-teal-600 text-white shadow-sm"
-                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                  <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
+                    <span
+                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                        darkMode ? "left-6" : "left-1"
                       }`}
-                    >
-                      {mode.key === "text" && <FileText className="h-4 w-4" />}
-                      {mode.key === "image" && <ImageIcon className="h-4 w-4" />}
-                      {mode.key === "audio" && <AudioWaveform className="h-4 w-4" />}
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="rounded-[26px] border border-teal-200 bg-white p-3 shadow-[0_20px_70px_rgba(15,23,42,0.16)] dark:border-teal-900 dark:bg-slate-900">
-                  {selectedFile && (
-                    <div className="mb-3 flex items-center justify-between rounded-xl bg-slate-100 px-4 py-2 text-sm dark:bg-slate-800">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <TypeIcon
-                          type={selectedFile.type}
-                          className="h-4 w-4 shrink-0 text-teal-500"
-                        />
-                        <span className="truncate">{selectedFile.file.name}</span>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label="Remove selected file"
-                        onClick={removeSelectedFile}
-                        className="ml-3 rounded-lg p-1 hover:bg-slate-200 dark:hover:bg-slate-700"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-3">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept={acceptMap[detectMode]}
-                      onChange={handleFileSelect}
-                      className="hidden"
                     />
+                  </span>
 
-                    <button
-                      type="button"
-                      aria-label="Attach content"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                    >
-                      <Paperclip className="h-5 w-5" />
-                    </button>
+                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
+                </button>
 
-                    {detectMode === "text" && (
-                      <textarea
-                        value={message}
-                        onChange={(e) => setMessage(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) {
-                            e.preventDefault();
-                            handleAnalyze();
-                          }
-                        }}
-                        rows={1}
-                        placeholder="Paste your text or ask: Is this AI-generated?"
-                        className="h-12 min-w-0 flex-1 resize-none bg-transparent px-2 py-3 leading-6 outline-none placeholder:text-slate-400"
-                      />
-                    )}
+                <Link
+                  href="/login"
+                  className="flex h-12 items-center gap-2 rounded-2xl border border-teal-300 bg-white px-4 font-semibold text-teal-700 shadow-sm transition hover:bg-teal-50 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-500/10"
+                >
+                  <User className="h-5 w-5" />
+                  <span className="hidden sm:inline">Sign In</span>
+                </Link>
+              </div>
+            </header>
 
-                    {detectMode !== "text" && (
-                      <span className="flex-1 px-2 text-sm text-slate-400">
-                        {detectMode === "image"
-                          ? "Upload an image to analyze"
-                          : "Upload an audio file to analyze"}
-                      </span>
-                    )}
+            <div className="mx-auto max-w-7xl space-y-6 px-5 pb-10 sm:px-8">
+              {/* Hero */}
+              <section className="relative overflow-hidden rounded-[30px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/50 sm:p-10">
+                <div className="relative z-10 max-w-xl">
+                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white text-teal-600 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
 
-                    <button
-                      type="button"
-                      onClick={handleAnalyze}
-                      disabled={isAnalyzing}
-                      className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 font-semibold text-white transition hover:bg-teal-700 active:scale-[0.98] disabled:opacity-50"
-                    >
-                      <Sparkles className={`h-5 w-5 ${isAnalyzing ? "animate-spin" : ""}`} />
-                      <span className="hidden sm:inline">
-                        {isAnalyzing ? "Analyzing..." : "Analyze"}
-                      </span>
-                    </button>
+                  <p className="text-xl font-semibold text-teal-600 dark:text-teal-300">
+                    Welcome back!
+                  </p>
+
+                  <h2 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
+                    AI Tools Hub
+                  </h2>
+
+                  <p className="mt-4 max-w-lg text-base leading-7 text-slate-500 dark:text-slate-400">
+                    Detect, mask, humanize, and learn with confidence.
+                    Choose a tool below to begin.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                      <p className="font-bold">120</p>
+                      <p className="text-xs text-slate-400">
+                        Analyses today
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                      <p className="font-bold text-teal-600">98%</p>
+                      <p className="text-xs text-slate-400">
+                        Average confidence
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                      <p className="font-bold">2.5k+</p>
+                      <p className="text-xs text-slate-400">
+                        Tasks completed
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
+
+                <div className="pointer-events-none absolute -right-16 top-4 hidden h-80 w-80 rounded-full bg-teal-100/60 blur-3xl md:block dark:bg-teal-500/10" />
+
+                <div className="pointer-events-none absolute right-16 top-16 hidden h-48 w-48 items-center justify-center rounded-[42px] border border-teal-200 bg-white/75 text-teal-600 shadow-2xl backdrop-blur md:flex dark:border-teal-800 dark:bg-slate-900/70">
+                  <Bot className="h-24 w-24" />
+                </div>
+              </section>
+
+              {/* Tools */}
+              <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+                {tools.map((tool) => {
+                  const Icon = tool.icon;
+
+                  return (
+                    <article
+                      key={tool.href}
+                      className="group flex min-h-[390px] flex-col rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800"
+                    >
+                      <div
+                        className={`flex h-16 w-16 items-center justify-center rounded-full ${tool.accent}`}
+                      >
+                        <Icon className="h-8 w-8" />
+                      </div>
+
+                      <h3 className="mt-5 text-xl font-bold">
+                        {tool.title}
+                      </h3>
+
+                      <p className="mt-2 min-h-20 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                        {tool.description}
+                      </p>
+
+                      <div className="mt-auto">
+                        <ToolPreview type={tool.preview} />
+
+                        <Link
+                          href={tool.href}
+                          className={`mt-4 flex h-12 items-center justify-center gap-2 rounded-xl border font-semibold transition ${tool.button}`}
+                        >
+                          {tool.title === "Quiz"
+                            ? "Start Quiz"
+                            : "Open"}
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+
+              {/* Tip */}
+              <section className="flex flex-col gap-4 rounded-[26px] border border-teal-100 bg-gradient-to-r from-cyan-50 to-white p-6 dark:border-teal-900 dark:from-teal-950/40 dark:to-slate-900 sm:flex-row sm:items-center">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-teal-200 bg-white text-teal-600 dark:border-teal-800 dark:bg-slate-900">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+
+                <div>
+                  <h3 className="font-bold text-teal-700 dark:text-teal-300">
+                    Pro Tip
+                  </h3>
+
+                  <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                    Review automated results carefully. AI detection
+                    scores should be treated as supporting evidence,
+                    not absolute proof.
+                  </p>
+                </div>
+              </section>
             </div>
           </section>
         </div>
