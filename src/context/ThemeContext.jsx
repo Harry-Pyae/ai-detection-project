@@ -5,23 +5,32 @@ const ThemeContext = createContext(null);
 
 export function ThemeProvider({ children }) {
   const [darkMode, setDarkMode] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("ai-tools-theme");
     if (saved === "dark") setDarkMode(true);
+    setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (!mounted) return;
+    const html = document.documentElement;
+    if (darkMode) {
+      html.classList.add("dark");
+    } else {
+      html.classList.remove("dark");
+    }
+    localStorage.setItem("ai-tools-theme", darkMode ? "dark" : "light");
+  }, [darkMode, mounted]);
+
   function toggleTheme() {
-    setDarkMode((current) => {
-      const next = !current;
-      localStorage.setItem("ai-tools-theme", next ? "dark" : "light");
-      return next;
-    });
+    setDarkMode((current) => !current);
   }
 
   return (
     <ThemeContext.Provider value={{ darkMode, toggleTheme }}>
-      <div className={darkMode ? "dark" : ""}>{children}</div>
+      {children}
     </ThemeContext.Provider>
   );
 }

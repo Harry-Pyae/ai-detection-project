@@ -23,9 +23,21 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                var theme = localStorage.getItem("ai-tools-theme");
+                if (theme === "dark") document.documentElement.classList.add("dark");
+              } catch(e) {}
+            `,
+          }}
+        />
+      </head>
       <body
-        suppressHydrationWarning
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
         <ThemeProvider>

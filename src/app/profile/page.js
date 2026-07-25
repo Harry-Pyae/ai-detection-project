@@ -31,15 +31,6 @@ export default function ProfilePage() {
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      router.push("/login");
-      return;
-    }
-    loadProfile();
-  }, [user, authLoading]);
-
   async function loadProfile() {
     try {
       const res = await fetch("/api/profile");
@@ -52,6 +43,15 @@ export default function ProfilePage() {
       setLoadingProfile(false);
     }
   }
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    loadProfile();
+  }, [user, authLoading]);
 
   async function handleSave() {
     setSaving(true);
@@ -110,13 +110,13 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7fafc] px-4 py-8 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <main className="min-h-screen bg-[#f7fafc] px-4 py-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:py-8">
       <div className="mx-auto max-w-2xl">
         {/* Header */}
         <header className="flex items-center justify-between">
           <Link
             href="/"
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 sm:h-12 sm:w-12 sm:rounded-2xl"
             aria-label="Back to home"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -126,13 +126,13 @@ export default function ProfilePage() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:rounded-2xl"
             >
-              <Sun className="h-5 w-5 text-amber-500" />
+              <Sun className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
               <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
                 <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${darkMode ? "left-6" : "left-1"}`} />
               </span>
-              <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
+              <Moon className="h-4 w-4 text-slate-500 dark:text-teal-200 sm:h-5 sm:w-5" />
             </button>
             <Link href="/" className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-200 bg-white text-teal-600 shadow-sm dark:border-teal-800 dark:bg-slate-900">
@@ -148,7 +148,7 @@ export default function ProfilePage() {
 
         {/* Profile card */}
         <section className="mt-10 overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-[0_25px_90px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-900">
-          <div className="bg-gradient-to-br from-cyan-50 via-white to-teal-50 px-8 py-10 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40">
+          <div className="bg-gradient-to-br from-cyan-50 via-white to-teal-50 px-5 py-7 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 sm:px-8 sm:py-10">
             <div className="flex flex-col items-center gap-4 sm:flex-row">
               {/* Avatar */}
               <div className="relative">
@@ -188,7 +188,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Form */}
-          <div className="space-y-6 p-8">
+          <div className="space-y-6 p-6 sm:p-8">
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-semibold dark:text-slate-300">
                 Email

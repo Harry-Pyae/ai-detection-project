@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import UserMenu from "@/components/UserMenu";
+import { useTheme } from "@/context/ThemeContext";
 import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
@@ -145,7 +146,7 @@ const quizQuestions = [
       "Submit everything AI creates without reading it",
       "Use AI as support and review the final work yourself",
       "Hide every source",
-      "Copy another student’s AI response",
+      "Copy another student's AI response",
     ],
     correctAnswer: 1,
     explanation:
@@ -442,7 +443,7 @@ function QuizJourney({ completed, total }) {
 
 export default function QuizPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
+  const { darkMode, toggleTheme } = useTheme();
 
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizCompleted, setQuizCompleted] =
@@ -467,14 +468,6 @@ export default function QuizPage() {
     useState("");
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem(
-      "ai-tools-theme"
-    );
-
-    if (savedTheme === "dark") {
-      setDarkMode(true);
-    }
-
     try {
       const savedHistory = localStorage.getItem(
         "ai-quiz-history"
@@ -549,19 +542,6 @@ export default function QuizPage() {
       question.type === "AI or Real" &&
       answers[index] !== undefined
   ).length;
-
-  function toggleTheme() {
-    setDarkMode((current) => {
-      const nextMode = !current;
-
-      localStorage.setItem(
-        "ai-tools-theme",
-        nextMode ? "dark" : "light"
-      );
-
-      return nextMode;
-    });
-  }
 
   function startQuiz() {
     setQuizStarted(true);
@@ -709,618 +689,616 @@ export default function QuizPage() {
   }
 
   return (
-    <div className={darkMode ? "dark" : ""}>
-      <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-        <div className="flex min-h-screen">
-          {sidebarOpen && (
-            <button
-              type="button"
-              aria-label="Close sidebar overlay"
-              onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 z-30 bg-black/25 lg:hidden"
-            />
-          )}
+    <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <div className="flex min-h-screen">
+        {sidebarOpen && (
+          <button
+            type="button"
+            aria-label="Close sidebar overlay"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/25 lg:hidden"
+          />
+        )}
 
-          {/* Sidebar */}
-          <aside
-            className={`fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:shrink-0 lg:translate-x-0 ${
-              sidebarOpen
-                ? "w-[310px] translate-x-0"
-                : "w-[310px] -translate-x-full lg:w-0"
-            }`}
-          >
-            <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
-              <div className="flex items-center justify-between">
-                <Link
-                  href="/"
-                  className="flex items-center gap-3"
-                >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-cyan-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
-                    <Sparkles className="h-6 w-6" />
-                  </div>
+        {/* Sidebar */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 h-screen overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:shrink-0 lg:translate-x-0 ${
+            sidebarOpen
+              ? "w-[310px] translate-x-0"
+              : "w-[310px] -translate-x-full lg:w-0"
+          }`}
+        >
+          <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
+            <div className="flex items-center justify-between">
+              <Link
+                href="/"
+                className="flex items-center gap-3"
+              >
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-cyan-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
+                  <Sparkles className="h-6 w-6" />
+                </div>
 
-                  <div>
-                    <h1 className="text-xl font-bold">
-                      AI Tools Hub
-                    </h1>
+                <div>
+                  <h1 className="text-xl font-bold">
+                    AI Tools Hub
+                  </h1>
 
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Your AI companion
-                    </p>
-                  </div>
-                </Link>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Your AI companion
+                  </p>
+                </div>
+              </Link>
 
-                <button
-                  type="button"
-                  aria-label="Close sidebar"
-                  onClick={() => setSidebarOpen(false)}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 lg:hidden"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <nav className="mt-6 space-y-2">
-                {navigationItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = item.href === "/quiz";
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`flex h-14 items-center gap-3 rounded-2xl border px-4 font-medium shadow-sm transition ${
-                        active
-                          ? "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-500/10 dark:text-teal-300"
-                          : "border-slate-200 bg-white hover:border-teal-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      <Icon className="h-5 w-5" />
-                      {item.title}
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
-
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">
-                  Quiz History
-                </h2>
-
-                <History className="h-5 w-5 text-teal-600" />
-              </div>
-
-              <div className="mt-4 space-y-2">
-                {historyItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
-                      <GraduationCap className="h-5 w-5" />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">
-                        {item.score} / {item.total}
-                      </p>
-
-                      <p className="text-xs text-slate-400">
-                        {item.date}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      aria-label="Delete quiz history"
-                      onClick={() =>
-                        handleDeleteHistory(item.id)
-                      }
-                      className="rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </aside>
-
-          {/* Main content */}
-          <section className="min-w-0 flex-1">
-            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
               <button
                 type="button"
-                onClick={() =>
-                  setSidebarOpen((current) => !current)
-                }
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                aria-label="Close sidebar"
+                onClick={() => setSidebarOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 lg:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav className="mt-6 space-y-2">
+              {navigationItems.map((item) => {
+                const Icon = item.icon;
+                const active = item.href === "/quiz";
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex h-14 items-center gap-3 rounded-2xl border px-4 font-medium shadow-sm transition ${
+                      active
+                        ? "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-500/10 dark:text-teal-300"
+                        : "border-slate-200 bg-white hover:border-teal-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {item.title}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
+
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">
+                Quiz History
+              </h2>
+
+              <History className="h-5 w-5 text-teal-600" />
+            </div>
+
+            <div className="mt-4 space-y-2">
+              {historyItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
+                    <GraduationCap className="h-5 w-5" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">
+                      {item.score} / {item.total}
+                    </p>
+
+                    <p className="text-xs text-slate-400">
+                      {item.date}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Delete quiz history"
+                    onClick={() =>
+                      handleDeleteHistory(item.id)
+                    }
+                    className="rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Main content */}
+        <section className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:h-24 sm:px-8">
+            <button
+              type="button"
+              onClick={() =>
+                setSidebarOpen((current) => !current)
+              }
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:w-12 sm:rounded-2xl"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:gap-2 sm:rounded-2xl sm:px-3"
+              >
+                <Sun className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
+
+                <span className="relative h-5 w-9 rounded-full bg-slate-200 dark:bg-teal-600 sm:h-6 sm:w-11">
+                  <span
+                    className={`absolute top-1 h-3 w-3 rounded-full bg-white shadow transition-all sm:h-4 sm:w-4 ${
+                      darkMode ? "left-[22px] sm:left-6" : "left-1"
+                    }`}
+                  />
+                </span>
+
+                <Moon className="h-4 w-4 text-slate-500 dark:text-teal-200 sm:h-5 sm:w-5" />
               </button>
 
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <Sun className="h-5 w-5 text-amber-500" />
+              <UserMenu />
+            </div>
+          </header>
 
-                  <span className="relative h-6 w-11 rounded-full bg-slate-200 dark:bg-teal-600">
-                    <span
-                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
-                        darkMode ? "left-6" : "left-1"
-                      }`}
-                    />
-                  </span>
-
-                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
-                </button>
-
-                <UserMenu />
-              </div>
-            </header>
-
-            <div className="mx-auto max-w-7xl px-5 pb-10 pt-6 sm:px-8">
-              {!quizStarted && !quizCompleted && (
-                <>
-                  {/* Welcome and milestone streak */}
-                  <section className="grid gap-6 xl:grid-cols-[1.05fr_1.35fr]">
-                    <article className="rounded-[30px] border border-cyan-100 bg-white p-8 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900">
-                      <div className="flex flex-col gap-7 sm:flex-row sm:items-center">
-                        <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[30px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 text-teal-600 shadow-lg dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/40">
-                          <FileQuestion className="h-14 w-14" />
-                        </div>
-
-                        <div>
-                          <h1 className="text-4xl font-bold tracking-tight">
-                            Welcome to Quiz!
-                          </h1>
-
-                          <p className="mt-4 leading-7 text-slate-500 dark:text-slate-400">
-                            Test your AI awareness and build
-                            your daily streak.
-                          </p>
-                        </div>
-                      </div>
-                    </article>
-
-                    <article className="rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900 sm:p-9">
-                      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                        <div>
-                          <div className="flex items-end gap-3">
-                            <span className="text-5xl font-bold">
-                              {streak}
-                            </span>
-
-                            <span className="pb-1 text-xl font-semibold">
-                              day streak
-                            </span>
-                          </div>
-
-                          <p className="mt-3 text-slate-500 dark:text-slate-400">
-                            Keep it going! You&apos;re on fire!
-                          </p>
-                        </div>
-
-                        <FlameSticker />
+          <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
+            {!quizStarted && !quizCompleted && (
+              <>
+                {/* Welcome and milestone streak */}
+                <section className="grid gap-6 xl:grid-cols-[1.05fr_1.35fr]">
+                  <article className="rounded-[24px] border border-cyan-100 bg-white p-8 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900 sm:rounded-[30px]">
+                    <div className="flex flex-col gap-7 sm:flex-row sm:items-center">
+                      <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[30px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 text-teal-600 shadow-lg dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/40">
+                        <FileQuestion className="h-14 w-14" />
                       </div>
 
-                      <StreakMilestones streak={streak} />
-
-                      <p className="mt-7 text-lg">
-                        Best:{" "}
-                        <span className="font-bold text-teal-600 dark:text-teal-300">
-                          {bestStreak} days
-                        </span>
-                      </p>
-                    </article>
-                  </section>
-
-                  {/* Information and progress */}
-                  <section className="mt-6 grid gap-6 xl:grid-cols-2">
-                    <article className="rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
-                          <Lightbulb className="h-6 w-6" />
-                        </div>
-
-                        <h2 className="text-2xl font-bold text-teal-700 dark:text-teal-300">
-                          About the Quiz
-                        </h2>
-                      </div>
-
-                      <p className="mt-6 leading-7 text-slate-600 dark:text-slate-300">
-                        This quiz helps you identify
-                        AI-generated content and improve your
-                        ability to spot the difference.
-                      </p>
-
-                      <div className="my-6 border-t border-slate-200 dark:border-slate-800" />
-
-                      <h3 className="font-bold">
-                        There are two kinds of questions:
-                      </h3>
-
-                      <div className="mt-4 space-y-3">
-                        <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-50 text-xl font-bold text-teal-600 dark:bg-teal-500/10">
-                            1
-                          </div>
-
-                          <CircleHelp className="h-7 w-7 text-teal-600" />
-
-                          <div>
-                            <p className="font-bold">MCQ</p>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                              Multiple-choice questions to test
-                              your knowledge.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-50 text-xl font-bold text-teal-600 dark:bg-teal-500/10">
-                            2
-                          </div>
-
-                          <ImageIcon className="h-7 w-7 text-teal-600" />
-
-                          <div>
-                            <p className="font-bold">
-                              AI or Real
-                            </p>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                              Decide whether content is
-                              AI-generated or real.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={startQuiz}
-                          className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-600 font-semibold text-white shadow-lg shadow-cyan-500/20"
-                        >
-                          I am ready
-                          <Sparkles className="h-5 w-5" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={stopQuiz}
-                          className="h-14 rounded-2xl border border-teal-400 bg-white font-semibold text-teal-700 dark:bg-slate-900 dark:text-teal-300"
-                        >
-                          I am not ready
-                        </button>
-                      </div>
-                    </article>
-
-                    <div className="space-y-6">
-                      <article className="rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
-                            <BarChart3 className="h-6 w-6" />
-                          </div>
-
-                          <h2 className="text-2xl font-bold text-teal-700 dark:text-teal-300">
-                            Today&apos;s Quiz Progress
-                          </h2>
-                        </div>
-
-                        <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
-                          <ProgressRing
-                            value={answeredCount}
-                            total={quizQuestions.length}
-                          />
-
-                          <div>
-                            <p className="text-2xl font-bold">
-                              {answeredCount === 0
-                                ? "Ready to begin?"
-                                : "Keep going!"}
-                            </p>
-
-                            <p className="mt-2 text-slate-500 dark:text-slate-400">
-                              {answeredCount === 0
-                                ? "Start the quiz to track your journey."
-                                : "You are doing great."}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-6">
-                          <QuizJourney
-                            completed={answeredCount}
-                            total={quizQuestions.length}
-                          />
-                        </div>
-                      </article>
-
-                      <article className="rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
-                        <h2 className="text-xl font-bold text-teal-700 dark:text-teal-300">
-                          Question Types
-                        </h2>
-
-                        <div className="mt-5 space-y-5">
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                              <CircleHelp className="h-6 w-6 text-teal-600" />
-
-                              <div>
-                                <p className="font-semibold">
-                                  MCQ
-                                </p>
-                                <p className="text-sm text-slate-400">
-                                  Multiple-choice questions
-                                </p>
-                              </div>
-                            </div>
-
-                            <span className="rounded-xl bg-cyan-50 px-3 py-1 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                              {mcqCompleted} / {mcqTotal}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                              <ImageIcon className="h-6 w-6 text-teal-600" />
-
-                              <div>
-                                <p className="font-semibold">
-                                  AI or Real
-                                </p>
-                                <p className="text-sm text-slate-400">
-                                  Image and text identification
-                                </p>
-                              </div>
-                            </div>
-
-                            <span className="rounded-xl bg-cyan-50 px-3 py-1 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                              {aiOrRealCompleted} /{" "}
-                              {aiOrRealTotal}
-                            </span>
-                          </div>
-                        </div>
-                      </article>
-                    </div>
-                  </section>
-                </>
-              )}
-
-              {/* Active quiz */}
-              {quizStarted && (
-                <section className="mx-auto max-w-4xl">
-                  <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-9">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-semibold text-teal-600">
-                          {currentQuestion.type}
-                        </p>
-
-                        <h1 className="mt-1 text-2xl font-bold">
-                          Question {currentQuestionIndex + 1}{" "}
-                          of {quizQuestions.length}
+                        <h1 className="text-4xl font-bold tracking-tight">
+                          Welcome to Quiz!
                         </h1>
+
+                        <p className="mt-4 leading-7 text-slate-500 dark:text-slate-400">
+                          Test your AI awareness and build
+                          your daily streak.
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+
+                  <article className="rounded-[24px] border border-cyan-100 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900 sm:rounded-[30px] sm:p-9">
+                    <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+                      <div>
+                        <div className="flex items-end gap-3">
+                          <span className="text-5xl font-bold">
+                            {streak}
+                          </span>
+
+                          <span className="pb-1 text-xl font-semibold">
+                            day streak
+                          </span>
+                        </div>
+
+                        <p className="mt-3 text-slate-500 dark:text-slate-400">
+                          Keep it going! You&apos;re on fire!
+                        </p>
                       </div>
 
-                      <span className="rounded-full bg-cyan-50 px-4 py-2 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                        Score: {score}
+                      <FlameSticker />
+                    </div>
+
+                    <StreakMilestones streak={streak} />
+
+                    <p className="mt-7 text-lg">
+                      Best:{" "}
+                      <span className="font-bold text-teal-600 dark:text-teal-300">
+                        {bestStreak} days
                       </span>
-                    </div>
-
-                    <div className="mt-6 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 transition-all"
-                        style={{
-                          width: `${
-                            ((currentQuestionIndex + 1) /
-                              quizQuestions.length) *
-                            100
-                          }%`,
-                        }}
-                      />
-                    </div>
-
-                    <h2 className="mt-8 text-xl font-bold leading-8">
-                      {currentQuestion.question}
-                    </h2>
-
-                    {currentQuestion.content && (
-                      <div className="mt-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5 leading-7 dark:border-teal-800 dark:bg-teal-500/10">
-                        {currentQuestion.content}
-                      </div>
-                    )}
-
-                    <div className="mt-6 space-y-3">
-                      {currentQuestion.options.map(
-                        (option, index) => {
-                          const selected =
-                            selectedAnswer === index;
-
-                          const correct =
-                            currentQuestion.correctAnswer ===
-                            index;
-
-                          let style =
-                            "border-slate-200 bg-white hover:border-teal-300 dark:border-slate-700 dark:bg-slate-800";
-
-                          if (selected && !answerChecked) {
-                            style =
-                              "border-teal-400 bg-teal-50 ring-4 ring-teal-100 dark:border-teal-700 dark:bg-teal-500/10";
-                          }
-
-                          if (answerChecked && correct) {
-                            style =
-                              "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-500/10";
-                          }
-
-                          if (
-                            answerChecked &&
-                            selected &&
-                            !correct
-                          ) {
-                            style =
-                              "border-rose-400 bg-rose-50 dark:border-rose-700 dark:bg-rose-500/10";
-                          }
-
-                          return (
-                            <button
-                              key={option}
-                              type="button"
-                              disabled={answerChecked}
-                              onClick={() =>
-                                selectAnswer(index)
-                              }
-                              className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${style}`}
-                            >
-                              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-current font-bold">
-                                {String.fromCharCode(
-                                  65 + index
-                                )}
-                              </span>
-
-                              <span className="flex-1 font-medium">
-                                {option}
-                              </span>
-
-                              {answerChecked &&
-                                correct && (
-                                  <Check className="h-6 w-6 text-emerald-600" />
-                                )}
-
-                              {answerChecked &&
-                                selected &&
-                                !correct && (
-                                  <XCircle className="h-6 w-6 text-rose-600" />
-                                )}
-                            </button>
-                          );
-                        }
-                      )}
-                    </div>
-
-                    {answerChecked && (
-                      <div className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50/60 p-5 dark:border-teal-800 dark:bg-teal-500/10">
-                        <p className="font-bold text-teal-700 dark:text-teal-300">
-                          Explanation
-                        </p>
-
-                        <p className="mt-2 leading-7 text-slate-600 dark:text-slate-300">
-                          {currentQuestion.explanation}
-                        </p>
-                      </div>
-                    )}
-
-                    {statusMessage && (
-                      <div className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-700">
-                        {statusMessage}
-                      </div>
-                    )}
-
-                    <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
-                      <button
-                        type="button"
-                        disabled={currentQuestionIndex === 0}
-                        onClick={goToPreviousQuestion}
-                        className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 font-semibold disabled:opacity-40 dark:border-slate-700"
-                      >
-                        <ChevronLeft className="h-5 w-5" />
-                        Previous
-                      </button>
-
-                      {!answerChecked ? (
-                        <button
-                          type="button"
-                          onClick={checkAnswer}
-                          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-600 px-7 font-semibold text-white"
-                        >
-                          Check answer
-                          <Check className="h-5 w-5" />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={goToNextQuestion}
-                          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-600 px-7 font-semibold text-white"
-                        >
-                          {currentQuestionIndex ===
-                          quizQuestions.length - 1
-                            ? "Finish quiz"
-                            : "Next question"}
-
-                          <ChevronRight className="h-5 w-5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                    </p>
+                  </article>
                 </section>
-              )}
 
-              {/* Result */}
-              {quizCompleted && (
-                <section className="mx-auto max-w-3xl">
-                  <div className="rounded-[34px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 p-10 text-center shadow-[0_20px_70px_rgba(15,23,42,0.08)] dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/30">
-                    <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 text-white shadow-xl">
-                      <Star className="h-12 w-12 fill-white" />
+                {/* Information and progress */}
+                <section className="mt-6 grid gap-6 xl:grid-cols-2">
+                  <article className="rounded-[24px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[30px]">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
+                        <Lightbulb className="h-6 w-6" />
+                      </div>
+
+                      <h2 className="text-2xl font-bold text-teal-700 dark:text-teal-300">
+                        About the Quiz
+                      </h2>
                     </div>
 
-                    <h1 className="mt-6 text-4xl font-bold">
-                      Quiz complete!
-                    </h1>
+                    <p className="mt-6 leading-7 text-slate-600 dark:text-slate-300">
+                      This quiz helps you identify
+                      AI-generated content and improve your
+                      ability to spot the difference.
+                    </p>
 
-                    <div className="mx-auto mt-8 max-w-sm rounded-[28px] border border-cyan-200 bg-white p-7 dark:border-teal-800 dark:bg-slate-900">
-                      <p className="text-sm font-semibold uppercase tracking-wider text-slate-400">
-                        Final score
-                      </p>
+                    <div className="my-6 border-t border-slate-200 dark:border-slate-800" />
 
-                      <p className="mt-3 text-6xl font-bold text-teal-600">
-                        {score}
-                        <span className="text-2xl text-slate-400">
-                          {" "}
-                          / {quizQuestions.length}
-                        </span>
-                      </p>
+                    <h3 className="font-bold">
+                      There are two kinds of questions:
+                    </h3>
+
+                    <div className="mt-4 space-y-3">
+                      <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-50 text-xl font-bold text-teal-600 dark:bg-teal-500/10">
+                          1
+                        </div>
+
+                        <CircleHelp className="h-7 w-7 text-teal-600" />
+
+                        <div>
+                          <p className="font-bold">MCQ</p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">
+                            Multiple-choice questions to test
+                            your knowledge.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-cyan-50 text-xl font-bold text-teal-600 dark:bg-teal-500/10">
+                          2
+                        </div>
+
+                        <ImageIcon className="h-7 w-7 text-teal-600" />
+
+                        <div>
+                          <p className="font-bold">
+                            AI or Real
+                          </p>
+                          <p className="text-sm text-slate-500 dark:text-slate-400">
+                            Decide whether content is
+                            AI-generated or real.
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
                       <button
                         type="button"
                         onClick={startQuiz}
-                        className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-600 font-semibold text-white"
+                        className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-600 font-semibold text-white shadow-lg shadow-cyan-500/20"
                       >
-                        <RotateCcw className="h-5 w-5" />
-                        Try again
+                        I am ready
+                        <Sparkles className="h-5 w-5" />
                       </button>
 
                       <button
                         type="button"
-                        onClick={returnHome}
+                        onClick={stopQuiz}
                         className="h-14 rounded-2xl border border-teal-400 bg-white font-semibold text-teal-700 dark:bg-slate-900 dark:text-teal-300"
                       >
-                        Return to quiz home
+                        I am not ready
                       </button>
                     </div>
+                  </article>
+
+                  <div className="space-y-6">
+                    <article className="rounded-[24px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[30px]">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
+                          <BarChart3 className="h-6 w-6" />
+                        </div>
+
+                        <h2 className="text-2xl font-bold text-teal-700 dark:text-teal-300">
+                          Today&apos;s Quiz Progress
+                        </h2>
+                      </div>
+
+                      <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
+                        <ProgressRing
+                          value={answeredCount}
+                          total={quizQuestions.length}
+                        />
+
+                        <div>
+                          <p className="text-2xl font-bold">
+                            {answeredCount === 0
+                              ? "Ready to begin?"
+                              : "Keep going!"}
+                          </p>
+
+                          <p className="mt-2 text-slate-500 dark:text-slate-400">
+                            {answeredCount === 0
+                              ? "Start the quiz to track your journey."
+                              : "You are doing great."}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-6">
+                        <QuizJourney
+                          completed={answeredCount}
+                          total={quizQuestions.length}
+                        />
+                      </div>
+                    </article>
+
+                    <article className="rounded-[24px] border border-slate-200 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[30px]">
+                      <h2 className="text-xl font-bold text-teal-700 dark:text-teal-300">
+                        Question Types
+                      </h2>
+
+                      <div className="mt-5 space-y-5">
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <CircleHelp className="h-6 w-6 text-teal-600" />
+
+                            <div>
+                              <p className="font-semibold">
+                                MCQ
+                              </p>
+                              <p className="text-sm text-slate-400">
+                                Multiple-choice questions
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="rounded-xl bg-cyan-50 px-3 py-1 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                            {mcqCompleted} / {mcqTotal}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <ImageIcon className="h-6 w-6 text-teal-600" />
+
+                            <div>
+                              <p className="font-semibold">
+                                AI or Real
+                              </p>
+                              <p className="text-sm text-slate-400">
+                                Image and text identification
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="rounded-xl bg-cyan-50 px-3 py-1 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                            {aiOrRealCompleted} /{" "}
+                            {aiOrRealTotal}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
                   </div>
                 </section>
-              )}
+              </>
+            )}
 
-              {statusMessage &&
-                !quizStarted &&
-                !quizCompleted && (
-                  <div className="mt-6 rounded-xl bg-cyan-50 px-4 py-3 text-center text-sm text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
-                    {statusMessage}
+            {/* Active quiz */}
+            {quizStarted && (
+              <section className="mx-auto max-w-4xl">
+                <div className="rounded-[24px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[30px] sm:p-9">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold text-teal-600">
+                        {currentQuestion.type}
+                      </p>
+
+                      <h1 className="mt-1 text-2xl font-bold">
+                        Question {currentQuestionIndex + 1}{" "}
+                        of {quizQuestions.length}
+                      </h1>
+                    </div>
+
+                    <span className="rounded-full bg-cyan-50 px-4 py-2 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                      Score: {score}
+                    </span>
                   </div>
-                )}
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
+
+                  <div className="mt-6 h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-teal-600 transition-all"
+                      style={{
+                        width: `${
+                          ((currentQuestionIndex + 1) /
+                            quizQuestions.length) *
+                          100
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <h2 className="mt-8 text-xl font-bold leading-8">
+                    {currentQuestion.question}
+                  </h2>
+
+                  {currentQuestion.content && (
+                    <div className="mt-5 rounded-2xl border border-cyan-200 bg-cyan-50/50 p-5 leading-7 dark:border-teal-800 dark:bg-teal-500/10">
+                      {currentQuestion.content}
+                    </div>
+                  )}
+
+                  <div className="mt-6 space-y-3">
+                    {currentQuestion.options.map(
+                      (option, index) => {
+                        const selected =
+                          selectedAnswer === index;
+
+                        const correct =
+                          currentQuestion.correctAnswer ===
+                          index;
+
+                        let style =
+                          "border-slate-200 bg-white hover:border-teal-300 dark:border-slate-700 dark:bg-slate-800";
+
+                        if (selected && !answerChecked) {
+                          style =
+                            "border-teal-400 bg-teal-50 ring-4 ring-teal-100 dark:border-teal-700 dark:bg-teal-500/10";
+                        }
+
+                        if (answerChecked && correct) {
+                          style =
+                            "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-500/10";
+                        }
+
+                        if (
+                          answerChecked &&
+                          selected &&
+                          !correct
+                        ) {
+                          style =
+                            "border-rose-400 bg-rose-50 dark:border-rose-700 dark:bg-rose-500/10";
+                        }
+
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            disabled={answerChecked}
+                            onClick={() =>
+                              selectAnswer(index)
+                            }
+                            className={`flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${style}`}
+                          >
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-current font-bold">
+                              {String.fromCharCode(
+                                65 + index
+                              )}
+                            </span>
+
+                            <span className="flex-1 font-medium">
+                              {option}
+                            </span>
+
+                            {answerChecked &&
+                              correct && (
+                                <Check className="h-6 w-6 text-emerald-600" />
+                              )}
+
+                            {answerChecked &&
+                              selected &&
+                              !correct && (
+                                <XCircle className="h-6 w-6 text-rose-600" />
+                              )}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+
+                  {answerChecked && (
+                    <div className="mt-6 rounded-2xl border border-cyan-200 bg-cyan-50/60 p-5 dark:border-teal-800 dark:bg-teal-500/10">
+                      <p className="font-bold text-teal-700 dark:text-teal-300">
+                        Explanation
+                      </p>
+
+                      <p className="mt-2 leading-7 text-slate-600 dark:text-slate-300">
+                        {currentQuestion.explanation}
+                      </p>
+                    </div>
+                  )}
+
+                  {statusMessage && (
+                    <div className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-700">
+                      {statusMessage}
+                    </div>
+                  )}
+
+                  <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-between">
+                    <button
+                      type="button"
+                      disabled={currentQuestionIndex === 0}
+                      onClick={goToPreviousQuestion}
+                      className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 font-semibold disabled:opacity-40 dark:border-slate-700"
+                    >
+                      <ChevronLeft className="h-5 w-5" />
+                      Previous
+                    </button>
+
+                    {!answerChecked ? (
+                      <button
+                        type="button"
+                        onClick={checkAnswer}
+                        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-600 px-7 font-semibold text-white"
+                      >
+                        Check answer
+                        <Check className="h-5 w-5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={goToNextQuestion}
+                        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-600 px-7 font-semibold text-white"
+                      >
+                        {currentQuestionIndex ===
+                        quizQuestions.length - 1
+                          ? "Finish quiz"
+                          : "Next question"}
+
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Result */}
+            {quizCompleted && (
+              <section className="mx-auto max-w-3xl">
+                <div className="rounded-[24px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 p-10 text-center shadow-[0_20px_70px_rgba(15,23,42,0.08)] dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/30 sm:rounded-[30px]">
+                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-teal-600 text-white shadow-xl">
+                    <Star className="h-12 w-12 fill-white" />
+                  </div>
+
+                  <h1 className="mt-6 text-4xl font-bold">
+                    Quiz complete!
+                  </h1>
+
+                  <div className="mx-auto mt-8 max-w-sm rounded-[28px] border border-cyan-200 bg-white p-7 dark:border-teal-800 dark:bg-slate-900">
+                    <p className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+                      Final score
+                    </p>
+
+                    <p className="mt-3 text-6xl font-bold text-teal-600">
+                      {score}
+                      <span className="text-2xl text-slate-400">
+                        {" "}
+                        / {quizQuestions.length}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={startQuiz}
+                      className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-teal-600 font-semibold text-white"
+                    >
+                      <RotateCcw className="h-5 w-5" />
+                      Try again
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={returnHome}
+                      className="h-14 rounded-2xl border border-teal-400 bg-white font-semibold text-teal-700 dark:bg-slate-900 dark:text-teal-300"
+                    >
+                      Return to quiz home
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {statusMessage &&
+              !quizStarted &&
+              !quizCompleted && (
+                <div className="mt-6 rounded-xl bg-cyan-50 px-4 py-3 text-center text-sm text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                  {statusMessage}
+                </div>
+              )}
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

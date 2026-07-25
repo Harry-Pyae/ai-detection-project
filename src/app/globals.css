@@ -1,7 +1,14 @@
 @import "tailwindcss";
 
-/* Allow us to turn dark mode on by adding the "dark" class. */
 @custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-body: #f7fafc;
+}
+
+.dark {
+  --bg-body: #020617;
+}
 
 * {
   box-sizing: border-box;
@@ -17,7 +24,8 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #f8fafc;
+  background: var(--bg-body);
+  transition: background 0.2s;
 }
 
 button,
@@ -26,7 +34,6 @@ textarea {
   font: inherit;
 }
 
-/* Hide the sidebar scrollbar while keeping scrolling enabled. */
 .no-scrollbar {
   scrollbar-width: none;
 }

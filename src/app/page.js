@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import UserMenu from "@/components/UserMenu";
+import { useTheme } from "@/context/ThemeContext";
 import {
   ArrowRight,
   Bot,
@@ -118,16 +119,13 @@ function ToolPreview({ type }) {
           <span className="text-rose-500">AI-generated</span>
           <span className="font-semibold">82%</span>
         </div>
-
         <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
           <div className="h-full w-[82%] rounded-full bg-rose-400" />
         </div>
-
         <div className="mb-2 mt-3 flex items-center justify-between text-xs">
           <span className="text-emerald-600">Human-written</span>
           <span className="font-semibold">18%</span>
         </div>
-
         <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
           <div className="h-full w-[18%] rounded-full bg-emerald-400" />
         </div>
@@ -142,18 +140,15 @@ function ToolPreview({ type }) {
           <p className="mb-2 text-[10px] font-semibold uppercase text-slate-400">
             Original
           </p>
-
           <div className="space-y-1.5">
             <div className="h-2 w-full rounded bg-violet-200 dark:bg-violet-500/30" />
             <div className="h-2 w-4/5 rounded bg-violet-200 dark:bg-violet-500/30" />
           </div>
         </div>
-
         <div>
           <p className="mb-2 text-[10px] font-semibold uppercase text-slate-400">
             Masked
           </p>
-
           <div className="flex gap-1.5">
             <div className="h-2 w-1/4 rounded bg-teal-300" />
             <div className="h-2 w-1/5 rounded bg-slate-300 dark:bg-slate-600" />
@@ -171,9 +166,7 @@ function ToolPreview({ type }) {
           <div className="h-2 w-full rounded bg-slate-300 dark:bg-slate-600" />
           <div className="h-2 w-4/5 rounded bg-slate-300 dark:bg-slate-600" />
         </div>
-
         <ArrowRight className="mx-auto my-2 h-4 w-4 text-emerald-500" />
-
         <div className="space-y-1.5">
           <div className="h-2 w-full rounded bg-emerald-300 dark:bg-emerald-500/40" />
           <div className="h-2 w-3/4 rounded bg-emerald-300 dark:bg-emerald-500/40" />
@@ -194,12 +187,10 @@ function ToolPreview({ type }) {
             />
           ))}
         </div>
-
         <div className="flex h-14 w-14 items-center justify-center rounded-full border-[6px] border-amber-300 text-sm font-bold dark:border-amber-500/50">
           85%
         </div>
       </div>
-
       <p className="text-xs text-slate-500 dark:text-slate-400">
         Your current quiz progress
       </p>
@@ -208,306 +199,258 @@ function ToolPreview({ type }) {
 }
 
 export default function Home() {
+  const { darkMode, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("ai-tools-theme");
-
-    if (savedTheme === "dark") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDarkMode(true);
-    }
-  }, []);
-
-  function toggleTheme() {
-    setDarkMode((current) => {
-      const nextMode = !current;
-
-      localStorage.setItem(
-        "ai-tools-theme",
-        nextMode ? "dark" : "light"
-      );
-
-      return nextMode;
-    });
-  }
 
   const displayedHistory = showAllHistory
     ? recentItems
     : recentItems.slice(0, 3);
 
   return (
-    <div className={darkMode ? "dark" : ""}>
-          <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">        
-            <div className="flex min-h-screen">
-          {sidebarOpen && (
+    <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <div className="flex min-h-screen">
+        {sidebarOpen && (
+          <button
+            type="button"
+            aria-label="Close sidebar overlay"
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden"
+          />
+        )}
+
+        {/* Sidebar */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
+            sidebarOpen
+              ? "w-[310px] translate-x-0"
+              : "w-[310px] -translate-x-full lg:w-0"
+          }`}
+        >
+          <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
+                <Sparkles className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold">AI Tools Hub</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Your AI companion
+                </p>
+              </div>
+            </div>
+
+            <nav className="mt-6 space-y-2">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link
+                    key={tool.href}
+                    href={tool.href}
+                    className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
+                  >
+                    <Icon className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                    <span>{tool.title}</span>
+                  </Link>
+                );
+              })}
+              <Link
+                href="/feedback"
+                className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
+              >
+                <MessageCircle className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                FAQ & Feedback
+              </Link>
+            </nav>
+
+            <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
+
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">History</h2>
+              <History className="h-5 w-5 text-teal-600" />
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {displayedHistory.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  >
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.style}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-400">
+                        {item.time}
+                      </p>
+                      <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                        {item.category}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
-              aria-label="Close sidebar overlay"
-              onClick={() => setSidebarOpen(false)}
-              className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden"
-            />
-          )}
+              onClick={() => setShowAllHistory((current) => !current)}
+              className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl border border-teal-300 font-semibold text-teal-700 transition hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-500/10"
+            >
+              {showAllHistory ? "Show Less" : "Show More"}
+              <ChevronDown
+                className={`h-4 w-4 transition ${
+                  showAllHistory ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </div>
+        </aside>
 
-          {/* Sidebar */}
-          <aside
-            className={`fixed inset-y-0 left-0 z-40 overflow-hidden border-r border-slate-200 bg-white transition-[width,transform] duration-300 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
-              sidebarOpen
-                ? "w-[310px] translate-x-0"
-                : "w-[310px] -translate-x-full lg:w-0"
-            }`}
-          >
-                <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
-                  <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
-                  <Sparkles className="h-6 w-6" />
-                </div>
+        {/* Main content */}
+        <section className="min-w-0 flex-1">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:h-24 sm:px-8">
+            <button
+              type="button"
+              aria-label={
+                sidebarOpen ? "Close navigation" : "Open navigation"
+              }
+              onClick={() => setSidebarOpen((current) => !current)}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 sm:h-12 sm:w-12 sm:rounded-2xl"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
 
-                <div>
-                  <h1 className="text-xl font-bold">AI Tools Hub</h1>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Your AI companion
-                  </p>
-                </div>
-              </div>
-
-              <nav className="mt-6 space-y-2">
-                {tools.map((tool) => {
-                  const Icon = tool.icon;
-
-                  return (
-                    <Link
-                      key={tool.href}
-                      href={tool.href}
-                      className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
-                    >
-                      <Icon className="h-5 w-5 text-teal-600 dark:text-teal-300" />
-                      <span>{tool.title}</span>
-                    </Link>
-                  );
-                })}
-
-                <Link
-                  href="/feedback"
-                  className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
-                >
-                  <MessageCircle className="h-5 w-5 text-teal-600 dark:text-teal-300" />
-                  FAQ & Feedback
-                </Link>
-              </nav>
-
-              <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
-
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">History</h2>
-                <History className="h-5 w-5 text-teal-600" />
-              </div>
-
-                  <div className="mt-4 space-y-3">
-                    {displayedHistory.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <button
-                      type="button"
-                      key={item.id}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                    >
-                      <div
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.style}`}
-                      >
-                        <Icon className="h-5 w-5" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">
-                          {item.title}
-                        </p>
-
-                        <p className="mt-0.5 truncate text-xs text-slate-400">
-                          {item.time}
-                        </p>
-
-                        <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-300">
-                          {item.category}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 type="button"
-                onClick={() => setShowAllHistory((current) => !current)}
-                className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl border border-teal-300 font-semibold text-teal-700 transition hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-500/10"
+                onClick={toggleTheme}
+                aria-label="Toggle colour theme"
+                className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:gap-2 sm:rounded-2xl sm:px-3"
               >
-                {showAllHistory ? "Show Less" : "Show More"}
-                <ChevronDown
-                  className={`h-4 w-4 transition ${
-                    showAllHistory ? "rotate-180" : ""
-                  }`}
-                />
+                <Sun className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
+                <span className="relative h-5 w-8 rounded-full bg-slate-200 transition dark:bg-teal-600 sm:h-6 sm:w-11">
+                  <span
+                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all sm:top-1 ${
+                      darkMode ? "left-[18px] sm:left-6" : "left-0.5 sm:left-1"
+                    }`}
+                  />
+                </span>
+                <Moon className="h-4 w-4 text-slate-500 dark:text-teal-200 sm:h-5 sm:w-5" />
               </button>
+              <UserMenu />
             </div>
-          </aside>
+          </header>
 
-          {/* Main content */}
-          <section className="min-w-0 flex-1">
-            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
-              <button
-                type="button"
-                aria-label={
-                  sidebarOpen ? "Close navigation" : "Open navigation"
-                }
-                onClick={() => setSidebarOpen((current) => !current)}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label="Toggle colour theme"
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <Sun className="h-5 w-5 text-amber-500" />
-
-                  <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
-                    <span
-                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
-                        darkMode ? "left-6" : "left-1"
-                      }`}
-                    />
-                  </span>
-
-                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
-                </button>
-
-                <UserMenu />
+          <div className="mx-auto max-w-7xl space-y-6 px-4 pb-10 sm:px-8">
+            {/* Hero */}
+            <section className="relative overflow-hidden rounded-[30px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/50 sm:p-10">
+              <div className="relative z-10 max-w-xl">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full border border-slate-200 bg-white text-teal-600 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-14 sm:w-14">
+                  <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
+                </div>
+                <p className="text-lg font-semibold text-teal-600 dark:text-teal-300 sm:text-xl">
+                  Welcome back!
+                </p>
+                <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-5xl">
+                  AI Tools Hub
+                </h2>
+                <p className="mt-4 max-w-lg text-sm leading-7 text-slate-500 dark:text-slate-400 sm:text-base">
+                  Detect, mask, humanize, and learn with confidence.
+                  Choose a tool below to begin.
+                </p>
+                <div className="mt-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                  <div className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-4 sm:py-3">
+                    <p className="text-sm font-bold sm:text-base">120</p>
+                    <p className="text-[10px] text-slate-400 sm:text-xs">
+                      Analyses today
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-4 sm:py-3">
+                    <p className="text-sm font-bold text-teal-600 sm:text-base">98%</p>
+                    <p className="text-[10px] text-slate-400 sm:text-xs">
+                      Avg confidence
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-4 sm:py-3">
+                    <p className="text-sm font-bold sm:text-base">2.5k+</p>
+                    <p className="text-[10px] text-slate-400 sm:text-xs">
+                      Tasks done
+                    </p>
+                  </div>
+                </div>
               </div>
-            </header>
 
-            <div className="mx-auto max-w-7xl space-y-6 px-5 pb-10 sm:px-8">
-              {/* Hero */}
-              <section className="relative overflow-hidden rounded-[30px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/50 sm:p-10">
-                <div className="relative z-10 max-w-xl">
-                  <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white text-teal-600 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                    <Sparkles className="h-6 w-6" />
-                  </div>
+              <div className="pointer-events-none absolute -right-16 top-4 hidden h-80 w-80 rounded-full bg-teal-100/60 blur-3xl md:block dark:bg-teal-500/10" />
+              <div className="pointer-events-none absolute right-16 top-16 hidden h-48 w-48 items-center justify-center rounded-[42px] border border-teal-200 bg-white/75 text-teal-600 shadow-2xl backdrop-blur md:flex dark:border-teal-800 dark:bg-slate-900/70">
+                <Bot className="h-24 w-24" />
+              </div>
+            </section>
 
-                  <p className="text-xl font-semibold text-teal-600 dark:text-teal-300">
-                    Welcome back!
-                  </p>
-
-                  <h2 className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
-                    AI Tools Hub
-                  </h2>
-
-                  <p className="mt-4 max-w-lg text-base leading-7 text-slate-500 dark:text-slate-400">
-                    Detect, mask, humanize, and learn with confidence.
-                    Choose a tool below to begin.
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                      <p className="font-bold">120</p>
-                      <p className="text-xs text-slate-400">
-                        Analyses today
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                      <p className="font-bold text-teal-600">98%</p>
-                      <p className="text-xs text-slate-400">
-                        Average confidence
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                      <p className="font-bold">2.5k+</p>
-                      <p className="text-xs text-slate-400">
-                        Tasks completed
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pointer-events-none absolute -right-16 top-4 hidden h-80 w-80 rounded-full bg-teal-100/60 blur-3xl md:block dark:bg-teal-500/10" />
-
-                <div className="pointer-events-none absolute right-16 top-16 hidden h-48 w-48 items-center justify-center rounded-[42px] border border-teal-200 bg-white/75 text-teal-600 shadow-2xl backdrop-blur md:flex dark:border-teal-800 dark:bg-slate-900/70">
-                  <Bot className="h-24 w-24" />
-                </div>
-              </section>
-
-              {/* Tools */}
-              <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-                {tools.map((tool) => {
-                  const Icon = tool.icon;
-
-                  return (
-                    <article
-                      key={tool.href}
-                      className="group flex min-h-[390px] flex-col rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800"
+            {/* Tools */}
+            <section className="grid gap-4 sm:gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <article
+                    key={tool.href}
+                    className="group flex min-h-[360px] flex-col rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-200 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800 sm:min-h-[390px]"
+                  >
+                    <div
+                      className={`flex h-14 w-14 items-center justify-center rounded-full sm:h-16 sm:w-16 ${tool.accent}`}
                     >
-                      <div
-                        className={`flex h-16 w-16 items-center justify-center rounded-full ${tool.accent}`}
+                      <Icon className="h-6 w-6 sm:h-8 sm:w-8" />
+                    </div>
+                    <h3 className="mt-4 text-lg font-bold sm:mt-5 sm:text-xl">
+                      {tool.title}
+                    </h3>
+                    <p className="mt-2 min-h-20 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                      {tool.description}
+                    </p>
+                    <div className="mt-auto">
+                      <ToolPreview type={tool.preview} />
+                      <Link
+                        href={tool.href}
+                        className={`mt-4 flex h-12 items-center justify-center gap-2 rounded-xl border font-semibold transition ${tool.button}`}
                       >
-                        <Icon className="h-8 w-8" />
-                      </div>
+                        {tool.title === "Quiz"
+                          ? "Start Quiz"
+                          : "Open"}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
 
-                      <h3 className="mt-5 text-xl font-bold">
-                        {tool.title}
-                      </h3>
-
-                      <p className="mt-2 min-h-20 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                        {tool.description}
-                      </p>
-
-                      <div className="mt-auto">
-                        <ToolPreview type={tool.preview} />
-
-                        <Link
-                          href={tool.href}
-                          className={`mt-4 flex h-12 items-center justify-center gap-2 rounded-xl border font-semibold transition ${tool.button}`}
-                        >
-                          {tool.title === "Quiz"
-                            ? "Start Quiz"
-                            : "Open"}
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </div>
-                    </article>
-                  );
-                })}
-              </section>
-
-              {/* Tip */}
-              <section className="flex flex-col gap-4 rounded-[26px] border border-teal-100 bg-gradient-to-r from-cyan-50 to-white p-6 dark:border-teal-900 dark:from-teal-950/40 dark:to-slate-900 sm:flex-row sm:items-center">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-teal-200 bg-white text-teal-600 dark:border-teal-800 dark:bg-slate-900">
-                  <Sparkles className="h-6 w-6" />
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-teal-700 dark:text-teal-300">
-                    Pro Tip
-                  </h3>
-
-                  <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                    Review automated results carefully. AI detection
-                    scores should be treated as supporting evidence,
-                    not absolute proof.
-                  </p>
-                </div>
-              </section>
-            </div>
-          </section>
-        </div>
-      </main>
-    </div>
+            {/* Tip */}
+            <section className="flex flex-col gap-4 rounded-[26px] border border-teal-100 bg-gradient-to-r from-cyan-50 to-white p-5 dark:border-teal-900 dark:from-teal-950/40 dark:to-slate-900 sm:flex-row sm:items-center sm:p-6">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-teal-200 bg-white text-teal-600 dark:border-teal-800 dark:bg-slate-900 sm:h-14 sm:w-14">
+                <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
+              </div>
+              <div>
+                <h3 className="font-bold text-teal-700 dark:text-teal-300">
+                  Pro Tip
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                  Review automated results carefully. AI detection
+                  scores should be treated as supporting evidence,
+                  not absolute proof.
+                </p>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import UserMenu from "@/components/UserMenu";
 import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "@/context/ThemeContext";
 import {
   Check,
   Clipboard,
@@ -251,7 +252,6 @@ function createHumanizedText(text, tone) {
 
 export default function HumanizePage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
 
   const [originalText, setOriginalText] = useState("");
   const [humanizedText, setHumanizedText] = useState("");
@@ -269,15 +269,9 @@ export default function HumanizePage() {
     useState("");
   const [copied, setCopied] = useState(false);
 
+  const { darkMode, toggleTheme } = useTheme();
+
   useEffect(() => {
-    const savedTheme = localStorage.getItem(
-      "ai-tools-theme"
-    );
-
-    if (savedTheme === "dark") {
-      setDarkMode(true);
-    }
-
     try {
       const savedHistory = localStorage.getItem(
         "ai-humanizing-history"
@@ -309,19 +303,6 @@ export default function HumanizePage() {
         .includes(historySearch.toLowerCase())
     );
   }, [historyItems, historySearch]);
-
-  function toggleTheme() {
-    setDarkMode((current) => {
-      const nextMode = !current;
-
-      localStorage.setItem(
-        "ai-tools-theme",
-        nextMode ? "dark" : "light"
-      );
-
-      return nextMode;
-    });
-  }
 
   async function handleHumanize() {
     if (!originalText.trim()) {
@@ -453,8 +434,7 @@ export default function HumanizePage() {
     originalText.trim().length === 0;
 
   return (
-    <div className={darkMode ? "dark" : ""}>
-      <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
         <div className="flex min-h-screen">
           {sidebarOpen && (
             <button
@@ -621,7 +601,7 @@ export default function HumanizePage() {
           {/* ================= MAIN CONTENT ================= */}
           <section className="min-w-0 flex-1">
             {/* Header */}
-            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
+            <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:h-24 sm:px-8">
               <button
                 type="button"
                 aria-label={
@@ -634,7 +614,7 @@ export default function HumanizePage() {
                     (current) => !current
                   )
                 }
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 sm:h-12 sm:w-12 sm:rounded-2xl"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -645,30 +625,30 @@ export default function HumanizePage() {
                   type="button"
                   onClick={toggleTheme}
                   aria-label="Toggle colour theme"
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:gap-2 sm:rounded-2xl sm:px-3"
                 >
-                  <Sun className="h-5 w-5 text-amber-500" />
+                  <Sun className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
 
-                  <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
+                  <span className="relative h-5 w-9 rounded-full bg-slate-200 transition dark:bg-teal-600 sm:h-6 sm:w-11">
                     <span
-                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
+                      className={`absolute top-1 h-3 w-3 rounded-full bg-white shadow transition-all sm:h-4 sm:w-4 ${
                         darkMode
-                          ? "left-6"
+                          ? "left-[14px] sm:left-6"
                           : "left-1"
                       }`}
                     />
                   </span>
 
-                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
+                  <Moon className="h-4 w-4 text-slate-500 dark:text-teal-200 sm:h-5 sm:w-5" />
                 </button>
 
                 <UserMenu />
               </div>
             </header>
 
-            <div className="mx-auto max-w-7xl px-5 pb-10 pt-6 sm:px-8">
+            <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
               {/* ================= HERO ================= */}
-              <section className="relative overflow-hidden rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900 sm:p-10">
+              <section className="relative overflow-hidden rounded-[24px] sm:rounded-[30px] border border-cyan-100 bg-white p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:bg-slate-900 sm:p-10">
                 <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
                   <div className="max-w-2xl">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 text-teal-600 shadow-sm dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/40">
@@ -715,7 +695,7 @@ export default function HumanizePage() {
               </section>
 
               {/* ================= TONE OPTIONS ================= */}
-              <section className="mt-6 rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+              <section className="mt-6 rounded-[24px] sm:rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
                 <h2 className="text-xl font-bold">
                   Choose a tone
                 </h2>
@@ -767,7 +747,7 @@ export default function HumanizePage() {
               {/* ================= TEXT PANELS ================= */}
               <section className="mt-6 grid gap-6 xl:grid-cols-2">
                 {/* Original text */}
-                <article className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+                <article className="rounded-[24px] sm:rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-xl font-bold">
@@ -836,7 +816,7 @@ export default function HumanizePage() {
                 </article>
 
                 {/* Humanized result */}
-                <article className="rounded-[30px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50/60 p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/30 sm:p-8">
+                <article className="rounded-[24px] sm:rounded-[30px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50/60 p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/30 sm:p-8">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-xl font-bold">
@@ -962,6 +942,5 @@ export default function HumanizePage() {
           </section>
         </div>
       </main>
-    </div>
   );
 }

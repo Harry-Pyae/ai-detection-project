@@ -1021,7 +1021,7 @@ export default function DetectionPage() {
 
           {/* ================= MAIN CONTENT ================= */}
           <section className="min-w-0 flex-1">
-            <header className="sticky top-0 z-20 flex h-24 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:px-8">
+            <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/70 bg-[#f7fafc]/90 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90 sm:h-24 sm:px-8">
               <button
                 type="button"
                 aria-label={
@@ -1030,39 +1030,39 @@ export default function DetectionPage() {
                 onClick={() =>
                   setSidebarOpen((current) => !current)
                 }
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 sm:h-12 sm:w-12 sm:rounded-2xl"
               >
                 <Menu className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 {/* Theme slider */}
                 <button
                   type="button"
                   onClick={toggleTheme}
                   aria-label="Toggle colour theme"
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="flex h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:gap-2 sm:rounded-2xl sm:px-3"
                 >
-                  <Sun className="h-5 w-5 text-amber-500" />
+                  <Sun className="h-4 w-4 text-amber-500 sm:h-5 sm:w-5" />
 
-                  <span className="relative h-6 w-11 rounded-full bg-slate-200 transition dark:bg-teal-600">
+                  <span className="relative h-5 w-8 rounded-full bg-slate-200 transition dark:bg-teal-600 sm:h-6 sm:w-11">
                     <span
-                      className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-all ${
-                        darkMode ? "left-6" : "left-1"
+                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all sm:top-1 ${
+                        darkMode ? "left-[18px] sm:left-6" : "left-0.5 sm:left-1"
                       }`}
                     />
                   </span>
 
-                  <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
+                  <Moon className="h-4 w-4 text-slate-500 dark:text-teal-200 sm:h-5 sm:w-5" />
                 </button>
 
                 <UserMenu />
               </div>
           </header>
 
-          <div className="mx-auto max-w-7xl px-5 pb-10 pt-6 sm:px-8">
+          <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
             {/* ================= HERO ================= */}
-            <section className="relative overflow-hidden rounded-[30px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-7 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 sm:p-10">
+            <section className="relative overflow-hidden rounded-[24px] border border-teal-100 bg-gradient-to-br from-white via-white to-cyan-50 p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-900 dark:from-slate-900 dark:via-slate-900 dark:to-teal-950/40 sm:rounded-[30px] sm:p-10">
               <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
                 <div className="max-w-xl">
                   <div className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white text-teal-600 shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -1390,7 +1390,7 @@ export default function DetectionPage() {
 
             {/* ================= RESULTS ================= */}
             {activeResult && (
-              <section className="mt-6 rounded-[30px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+            <section className="mt-6 rounded-[24px] border border-slate-200 bg-white p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900 sm:rounded-[30px] sm:p-8">
                 <div>
                   <p className="text-sm font-semibold text-teal-600 dark:text-teal-300">
                     Analysis complete
