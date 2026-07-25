@@ -51,7 +51,15 @@ export async function GET() {
 
   const latest = data?.[0] || null;
 
-  return NextResponse.json({ history: data || [], streak: latest?.streak || 0, bestStreak: latest?.best_streak || 0 });
+  const totals = (data || []).reduce(
+    (acc, entry) => ({
+      score: acc.score + (entry.score || 0),
+      total: acc.total + (entry.total || 0),
+    }),
+    { score: 0, total: 0 }
+  );
+
+  return NextResponse.json({ history: data || [], streak: latest?.streak || 0, bestStreak: latest?.best_streak || 0, totalScore: totals.score, totalPossible: totals.total });
 }
 
 export async function POST(request) {

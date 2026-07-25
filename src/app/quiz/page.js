@@ -19,12 +19,14 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  Crown,
   FileQuestion,
   Flame,
   GraduationCap,
   History,
   Image as ImageIcon,
   Lightbulb,
+  Medal,
   Menu,
   MessageCircle,
   Moon,
@@ -35,6 +37,8 @@ import {
   Star,
   Sun,
   Trash2,
+  Trophy,
+  User,
   WandSparkles,
   X,
   XCircle,
@@ -459,6 +463,19 @@ export default function QuizPage() {
   const [reviewingQuiz, setReviewingQuiz] =
     useState(null);
 
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [totalScore, setTotalScore] = useState(0);
+  const [totalPossible, setTotalPossible] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/quiz/leaderboard")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.leaderboard) setLeaderboard(data.leaderboard);
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (user) {
       fetch("/api/quiz")
@@ -467,6 +484,8 @@ export default function QuizPage() {
           if (data.history) setHistoryItems(data.history);
           if (data.streak) setStreak(data.streak);
           if (data.bestStreak) setBestStreak(data.bestStreak);
+          if (data.totalScore !== undefined) setTotalScore(data.totalScore);
+          if (data.totalPossible !== undefined) setTotalPossible(data.totalPossible);
         })
         .catch(() => {});
     } else {
@@ -864,6 +883,68 @@ export default function QuizPage() {
                 ))
               )}
             </div>
+
+            <div className="my-5 border-t border-slate-200 dark:border-slate-800" />
+
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold">Leaderboard</h2>
+              <Trophy className="h-5 w-5 text-amber-500" />
+            </div>
+
+            <div className="mt-4 space-y-2">
+              {leaderboard.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700">
+                  No leaderboard data yet.
+                </div>
+              ) : (
+                leaderboard.map((entry, index) => {
+                  const rank = index + 1;
+                  const isTop3 = rank <= 3;
+                  const medalColors = ["text-amber-400", "text-slate-300", "text-amber-700"];
+                  const bgColors = ["bg-amber-50 dark:bg-amber-500/10", "bg-slate-50 dark:bg-slate-800", "bg-amber-50/50 dark:bg-amber-900/10"];
+
+                  return (
+                    <div
+                      key={entry.userId}
+                      className={`flex items-center gap-3 rounded-2xl border p-3 ${
+                        isTop3
+                          ? `border-${rank === 1 ? "amber" : rank === 2 ? "slate" : "amber"}-200 ${bgColors[index]}`
+                          : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+                      }`}
+                    >
+                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold text-sm ${
+                        isTop3 ? medalColors[index] : "text-slate-400"
+                      }`}>
+                        {isTop3 ? (
+                          rank === 1 ? <Crown className="h-5 w-5 text-amber-400" />
+                            : rank === 2 ? <Medal className="h-5 w-5 text-slate-300" />
+                            : <Medal className="h-5 w-5 text-amber-700" />
+                        ) : (
+                          <span className="text-xs">{rank}</span>
+                        )}
+                      </div>
+
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-teal-100 text-teal-600 dark:bg-teal-500/15">
+                        {entry.avatarUrl ? (
+                          <img src={entry.avatarUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <User className="h-4 w-4" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{entry.name}</p>
+                        <p className="text-xs text-slate-400">{entry.percentage}% &middot; {entry.quizzesTaken} quiz{entry.quizzesTaken !== 1 ? "zes" : ""}</p>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <p className="text-sm font-bold text-teal-600 dark:text-teal-300">{entry.totalScore}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </aside>
 
@@ -990,6 +1071,12 @@ export default function QuizPage() {
                           Test your AI awareness and build
                           your daily streak.
                         </p>
+
+                        {(user && totalScore > 0) && (
+                          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                            Total Score: <span className="font-semibold text-teal-600 dark:text-teal-300">{totalScore}</span>
+                          </p>
+                        )}
                       </div>
                     </div>
                   </article>
