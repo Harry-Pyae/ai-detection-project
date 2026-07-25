@@ -1,13 +1,9 @@
-// {user ? (
-//   <Link href="/profile">My Profile</Link>
-// ) : (
-//   <Link href="/login">Sign In</Link>
-// )}
 "use client";
 
-import {FaApple, FaGoogle} from "react-icons/fa";
+import { Globe, Apple } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,16 +14,21 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
+  const { signIn, signUp, signInWithOAuth } = useAuth();
+  const router = useRouter();
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setStatusMessage("");
 
     if (!email.trim()) {
       setStatusMessage("Enter your email address.");
@@ -39,11 +40,34 @@ export default function LoginPage() {
       return;
     }
 
-    setStatusMessage(
-      mode === "signin"
-        ? "Sign-in UI is ready. Authentication will be connected later."
-        : "Sign-up UI is ready. Authentication will be connected later."
-    );
+    setSubmitting(true);
+    try {
+      if (mode === "signin") {
+        await signIn(email, password);
+      } else {
+        await signUp(email, password);
+        setStatusMessage(
+          "Check your email for a confirmation link before signing in."
+        );
+        setSubmitting(false);
+        return;
+      }
+      router.push("/");
+    } catch (err) {
+      setStatusMessage(err.message || "Something went wrong.");
+    }
+    setSubmitting(false);
+  }
+
+  async function handleOAuth(provider) {
+    setStatusMessage("");
+    setSubmitting(true);
+    try {
+      await signInWithOAuth(provider);
+    } catch (err) {
+      setStatusMessage(err.message || "OAuth sign-in failed.");
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -262,18 +286,32 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 font-semibold text-white shadow-lg shadow-teal-600/20 transition hover:bg-teal-700 active:scale-[0.99]"
+                disabled={submitting}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 font-semibold text-white shadow-lg shadow-teal-600/20 transition hover:bg-teal-700 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {mode === "signin"
-                  ? "Sign In"
-                  : "Create Account"}
-
-                <ArrowRight className="h-5 w-5" />
+                {submitting ? (
+                  <span className="flex items-center gap-2">
+                    <svg className="h-5 w-5 animate-spin" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    {mode === "signin" ? "Signing in..." : "Creating account..."}
+                  </span>
+                ) : (
+                  <>
+                    {mode === "signin" ? "Sign In" : "Create Account"}
+                    <ArrowRight className="h-5 w-5" />
+                  </>
+                )}
               </button>
             </form>
 
             {statusMessage && (
-              <div className="mt-4 rounded-2xl bg-teal-50 px-4 py-3 text-sm text-teal-700">
+              <div className={`mt-4 rounded-2xl px-4 py-3 text-sm ${
+                statusMessage.includes("failed") || statusMessage.includes("Invalid") || statusMessage.includes("wrong")
+                  ? "bg-red-50 text-red-700"
+                  : "bg-teal-50 text-teal-700"
+              }`}>
                 {statusMessage}
               </div>
             )}
@@ -287,17 +325,21 @@ export default function LoginPage() {
             <div className="space-y-3">
                 <button
                   type="button"
-                  className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white font-semibold shadow-sm transition hover:bg-slate-50"
+                  onClick={() => handleOAuth("google")}
+                  disabled={submitting}
+                  className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white font-semibold shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <FaGoogle className="h-5 w-5" />
+                  <Globe className="h-5 w-5" />
                   Continue with Google
                 </button>
 
                 <button
                   type="button"
-                  className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white font-semibold shadow-sm transition hover:bg-slate-50"
+                  onClick={() => handleOAuth("apple")}
+                  disabled={submitting}
+                  className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white font-semibold shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
                 >
-                  <FaApple className="h-6 w-6 text-black" />
+                  <Apple className="h-6 w-6" />
                   Continue with Apple
                 </button>
             </div>

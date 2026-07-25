@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import UserMenu from "@/components/UserMenu";
+import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import {
   AudioWaveform,
   Bot,
@@ -21,16 +24,29 @@ import {
   Video,
   WandSparkles,
   X,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Cell,
+  PieChart,
+  Pie,
+  AreaChart,
+  Area,
+  CartesianGrid,
+} from "recharts";
 
-const starterHistory = [
-  { id: 1, title: "Product Launch Blog Post", type: "Text", time: "2m ago" },
-  { id: 2, title: "Mountain Photo.jpg", type: "Image", time: "1h ago" },
-  { id: 3, title: "Research Summary.pdf", type: "Text", time: "3h ago" },
-  { id: 4, title: "Meeting Recording.m4a", type: "Audio", time: "5h ago" },
-  { id: 5, title: "AI Robot Concept.png", type: "Image", time: "Yesterday" },
-  { id: 6, title: "Marketing Notes.txt", type: "Text", time: "2d ago" },
-];
 const navigationItems = [
   {
     title: "AI Detection",
@@ -119,32 +135,46 @@ function Gauge({ value }) {
   const clamped = Math.min(Math.max(value ?? 0, 0), 1);
   const offset = circumference * (1 - clamped);
 
-  let color = "stroke-teal-500";
-  if (value > 0.5) color = "stroke-amber-500";
-  if (value > 0.75) color = "stroke-rose-500";
+  const isHigh = clamped > 0.75;
+  const isMid = clamped > 0.5;
+  const stopColor = isHigh ? "#f43f5e" : isMid ? "#fb923c" : "#14b8a6";
+  const startColor = isHigh ? "#fb923c" : isMid ? "#34d399" : "#2dd4bf";
+  const labelColor = isHigh ? "text-rose-600" : isMid ? "text-amber-600" : "text-teal-600";
 
   return (
     <div className="relative inline-flex items-center justify-center">
-      <svg width="140" height="140" className="-rotate-90">
+      <svg width="160" height="160" className="-rotate-90">
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor={startColor} />
+            <stop offset="100%" stopColor={stopColor} />
+          </linearGradient>
+          <filter id="gaugeGlow">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
         <circle
-          cx="70" cy="70" r={r}
+          cx="80" cy="80" r={r}
           fill="none"
           stroke="currentColor"
-          strokeWidth="10"
+          strokeWidth="12"
           className="text-slate-100 dark:text-slate-700"
         />
         <circle
-          cx="70" cy="70" r={r}
+          cx="80" cy="80" r={r}
           fill="none"
-          strokeWidth="10"
+          strokeWidth="12"
           strokeLinecap="round"
-          className={`transition-all duration-1000 ${color}`}
+          stroke="url(#gaugeGrad)"
+          filter="url(#gaugeGlow)"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
+          className="transition-all duration-1000"
         />
       </svg>
-      <span className="absolute text-3xl font-bold tabular-nums">
-        {Math.round(value * 100)}%
+      <span className={`absolute text-3xl font-bold tabular-nums ${labelColor}`}>
+        {Math.round(clamped * 100)}%
       </span>
     </div>
   );
@@ -221,40 +251,125 @@ function HighlightedText({ text, sections }) {
   );
 }
 
-function CategoryBars({ categories }) {
+const chartColors = {
+  low: "#14b8a6",
+  mid: "#fb923c",
+  high: "#f43f5e",
+};
+
+function barColor(score) {
+  if (score > 0.75) return chartColors.high;
+  if (score > 0.5) return chartColors.mid;
+  return chartColors.low;
+}
+
+function CustomBarChart({ categories }) {
   if (!categories || categories.length === 0) return null;
+  const data = categories.map((c) => ({ name: c.label, score: Math.round(c.score * 100) }));
 
   return (
-    <div className="space-y-4">
-      {categories.map((cat) => {
-        const pct = Math.round(cat.score * 100);
-        return (
-          <div key={cat.label}>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                {cat.label}
-              </span>
-              <span className="text-sm font-bold tabular-nums text-slate-500 dark:text-slate-400">
-                {pct}%
-              </span>
-            </div>
-            <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-700"
-                style={{
-                  width: `${pct}%`,
-                  background:
-                    pct > 75
-                      ? "linear-gradient(90deg, #fb923c, #f43f5e)"
-                      : pct > 50
-                        ? "linear-gradient(90deg, #34d399, #fb923c)"
-                        : "linear-gradient(90deg, #2dd4bf, #34d399)",
-                }}
-              />
-            </div>
-          </div>
-        );
-      })}
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+      <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+        Category Breakdown
+      </h3>
+      <ResponsiveContainer width="100%" height={data.length * 56}>
+        <BarChart data={data} layout="vertical" margin={{ left: 0, right: 0, top: 0, bottom: 0 }}>
+          <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} hide />
+          <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12, fill: "#64748b" }} />
+          <Tooltip
+            formatter={(v) => [`${v}%`, "Score"]}
+            contentStyle={{
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              fontSize: 13,
+            }}
+          />
+          <Bar dataKey="score" radius={[0, 6, 6, 0]} barSize={20}>
+            {data.map((entry) => (
+              <Cell key={entry.name} fill={barColor(entry.score / 100)} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function CustomRadarChart({ categories }) {
+  if (!categories || categories.length === 0) return null;
+  const data = categories.map((c) => ({ category: c.label, score: Math.round(c.score * 100) }));
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+      <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+        Risk Profile
+      </h3>
+      <ResponsiveContainer width="100%" height={260}>
+        <RadarChart data={data}>
+          <PolarGrid stroke="#cbd5e1" strokeDasharray="3 3" />
+          <PolarAngleAxis dataKey="category" tick={{ fontSize: 11, fill: "#64748b" }} />
+          <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+          <Radar
+            name="Score"
+            dataKey="score"
+            stroke="#f43f5e"
+            fill="#f43f5e"
+            fillOpacity={0.15}
+            strokeWidth={2}
+          />
+        </RadarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function ScoreTrendChart({ categories }) {
+  if (!categories || categories.length === 0) return null;
+  const data = categories.map((c) => ({
+    category: c.label,
+    score: Math.round(c.score * 100),
+  }));
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
+      <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
+        Score Distribution
+      </h3>
+      <ResponsiveContainer width="100%" height={200}>
+        <AreaChart data={data}>
+          <defs>
+            <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f43f5e" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="#f43f5e" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+          <XAxis dataKey="category" tick={{ fontSize: 10, fill: "#64748b" }} interval={0} angle={-20} textAnchor="end" height={50} />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#64748b" }} />
+          <Tooltip
+            formatter={(v) => [`${v}%`, "Score"]}
+            contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }}
+          />
+          <Area type="monotone" dataKey="score" stroke="#f43f5e" strokeWidth={2} fill="url(#scoreGrad)" />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function VerdictBadge({ confidence }) {
+  const isAi = confidence > 0.5;
+  const label = isAi ? "AI-Generated" : "Likely Human";
+  const color = isAi
+    ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30"
+    : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30";
+  const Icon = isAi ? AlertTriangle : CheckCircle2;
+
+  return (
+    <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold ${color}`}>
+      <Icon className="h-4 w-4" />
+      {label}
+      <span className="ml-1 opacity-60">{Math.round(confidence * 100)}%</span>
     </div>
   );
 }
@@ -317,30 +432,35 @@ function ResultCard({ result, previewItem, textContent }) {
   const hasImageOverlay = previewItem?.preview && regions.length > 0;
   const hasTextHighlight = !previewItem?.preview && highlightedSections.length > 0;
   const hasVideoFrames = false;
+  const hasCategories = categories.length > 0;
 
   return (
     <div className="mt-6 space-y-6">
-      <div className="flex flex-col items-center gap-2">
+      {previewItem?.preview && previewItem?.type === "Image" && (
+        <div className="flex justify-center">
+          <div className="max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <img
+              src={previewItem.preview}
+              alt="Analyzed image"
+              className="w-full object-contain"
+            />
+          </div>
+        </div>
+      )}
+      <div className="flex flex-col items-center gap-3">
         <Gauge value={confidence} />
-        <span className="text-sm text-slate-500 dark:text-slate-400 -mt-1">
-          AI likelihood
-        </span>
+        <VerdictBadge confidence={confidence} />
       </div>
 
-      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-1000"
-          style={{
-            width: `${confidence * 100}%`,
-            background:
-              confidence > 0.75
-                ? "linear-gradient(90deg, #fb923c, #f43f5e)"
-                : confidence > 0.5
-                  ? "linear-gradient(90deg, #34d399, #fb923c)"
-                  : "linear-gradient(90deg, #2dd4bf, #34d399)",
-          }}
-        />
-      </div>
+      {hasCategories && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CustomBarChart categories={categories} />
+          <CustomRadarChart categories={categories} />
+          <div className="sm:col-span-2">
+            <ScoreTrendChart categories={categories} />
+          </div>
+        </div>
+      )}
 
       {hasImageOverlay && (
         <ImageHeatmap src={previewItem.preview} regions={regions} />
@@ -379,15 +499,6 @@ function ResultCard({ result, previewItem, textContent }) {
         </div>
       )}
 
-      {categories.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 dark:border-slate-700 dark:bg-slate-800/30">
-          <h3 className="mb-4 text-xs font-bold uppercase tracking-widest text-slate-400">
-            Category Analysis
-          </h3>
-          <CategoryBars categories={categories} />
-        </div>
-      )}
-
       {analysis && (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-400">
@@ -403,23 +514,49 @@ function ResultCard({ result, previewItem, textContent }) {
 }
 
 export default function DetectionPage() {
+  const { user } = useAuth();
+  const { darkMode, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
+  const [hasResult, setHasResult] = useState(false);
 
-  const [historyItems, setHistoryItems] = useState(starterHistory);
+  const [historyItems, setHistoryItems] = useState([]);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ai-detection-history");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect
-          setHistoryItems(parsed);
+    async function loadHistory() {
+      try {
+        // Load from localStorage for offline/fallback
+        const saved = localStorage.getItem("ai-detection-history");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setHistoryItems(parsed);
+          }
         }
-      }
-    } catch {}
-  }, []);
+
+        // Load from Supabase if logged in
+        if (user) {
+          const res = await fetch("/api/history");
+          if (res.ok) {
+            const { history } = await res.json();
+            if (history && history.length > 0) {
+              const mapped = history.map((h) => ({
+                id: h.id,
+                title: h.input_text?.slice(0, 40) || `${h.type} analysis`,
+                type: h.type === "text" ? "Text" : h.type === "image" ? "Image" : "Audio",
+                time: new Date(h.created_at).toLocaleDateString(),
+                result: h.result,
+                textContent: h.input_text,
+                preview: h.file_url || null,
+              }));
+              setHistoryItems(mapped);
+              localStorage.setItem("ai-detection-history", JSON.stringify(mapped));
+            }
+          }
+        }
+      } catch {}
+    }
+    loadHistory();
+  }, [user]);
   const [historySearch, setHistorySearch] = useState("");
   const [selectedHistory, setSelectedHistory] = useState(null);
 
@@ -430,19 +567,14 @@ export default function DetectionPage() {
 
   const [detectMode, setDetectMode] = useState("text");
 
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("ai-tools-theme");
-
-    if (savedTheme === "dark") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDarkMode(true);
-    }
-  }, []);
-
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    const clean = historyItems.map(({ preview, ...rest }) => rest);
+    const clean = historyItems.map((item) => {
+      if (item.preview && !item.preview.startsWith("blob:")) return item;
+      const { preview, ...rest } = item;
+      return rest;
+    });
     localStorage.setItem("ai-detection-history", JSON.stringify(clean));
   }, [historyItems]);
 
@@ -485,6 +617,7 @@ export default function DetectionPage() {
 
   function removeSelectedFile() {
     setSelectedFile(null);
+    setHasResult(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -492,19 +625,14 @@ export default function DetectionPage() {
     event.stopPropagation();
     setHistoryItems((items) => items.filter((item) => item.id !== id));
     if (selectedHistory?.id === id) setSelectedHistory(null);
-  }
 
-  function toggleTheme() {
-    setDarkMode((current) => {
-      const nextMode = !current;
-
-      localStorage.setItem(
-        "ai-tools-theme",
-        nextMode ? "dark" : "light"
-      );
-
-      return nextMode;
-    });
+    if (user && typeof id === "string" && id.length > 10) {
+      fetch("/api/history", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).catch(() => {});
+    }
   }
 
   async function handleAnalyze() {
@@ -542,7 +670,7 @@ export default function DetectionPage() {
     setIsAnalyzing(true);
     setStatusMessage("Analyzing...");
 
-      try {
+    try {
       let payload;
 
       if (
@@ -649,6 +777,8 @@ export default function DetectionPage() {
         result: data,
       };
 
+      setHasResult(true);
+
       setHistoryItems((items) =>
         items.map((item) =>
           item.id === newItem.id ? completedItem : item
@@ -656,14 +786,54 @@ export default function DetectionPage() {
       );
       setSelectedHistory(completedItem);
 
+      let imageUrl = null;
+
+      if (user && payload.type === "image" && selectedFile?.file) {
+        try {
+          const imgForm = new FormData();
+          imgForm.append("file", selectedFile.file);
+          imgForm.append("bucket", "analysis-images");
+          const uploadRes = await fetch("/api/upload", { method: "POST", body: imgForm });
+          if (uploadRes.ok) {
+            const { url, path } = await uploadRes.json();
+            imageUrl = url;
+          }
+        } catch {}
+      }
+
+      if (user) {
+        try {
+          const historyPayload = {
+            type: payload.type,
+            inputText: payload.type === "text" ? payload.content : null,
+            result: data,
+          };
+          if (imageUrl) {
+            historyPayload.fileUrl = imageUrl;
+          }
+          const historyRes = await fetch("/api/history", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(historyPayload),
+          });
+          if (historyRes.ok && imageUrl) {
+            setHistoryItems((items) =>
+              items.map((item) =>
+                item.id === newItem.id ? { ...item, preview: imageUrl } : item
+              )
+            );
+            setSelectedHistory((prev) =>
+              prev?.id === newItem.id ? { ...prev, preview: imageUrl } : prev
+            );
+          }
+        } catch {}
+      }
+
       setStatusMessage(
         data.mock
           ? "Demo result (set GROQ_API_KEY in .env.local for live analysis)."
           : "Analysis complete."
       );
-
-      setMessage("");
-      removeSelectedFile();
     } catch {
       setStatusMessage("Network error. Is the server running?");
     }
@@ -684,13 +854,13 @@ export default function DetectionPage() {
 
   const analyzeDisabled =
   isAnalyzing ||
+  hasResult ||
   detectMode === "video" ||
   (detectMode === "text"
     ? !message.trim() && !selectedFile
     : !selectedFile);
 
   return (
-    <div className={darkMode ? "dark" : ""}>
           <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
           <div className="flex min-h-screen">
           {sidebarOpen && (
@@ -886,14 +1056,7 @@ export default function DetectionPage() {
                   <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
                 </button>
 
-                {/* Sign in */}
-                <Link
-                  href="/login"
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-teal-300 bg-white px-4 font-semibold text-teal-700 shadow-sm transition hover:bg-teal-50 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-500/10"
-                >
-                  <User className="h-5 w-5" />
-                  <span className="hidden sm:inline">Sign In</span>
-                </Link>
+                <UserMenu />
               </div>
           </header>
 
@@ -944,6 +1107,7 @@ export default function DetectionPage() {
                       setMessage("");
                       setStatusMessage("");
                       setSelectedHistory(null);
+                      setHasResult(false);
                     }}
                     className={`rounded-2xl border p-4 text-left shadow-sm transition-all duration-300 ${
                       active
@@ -1198,6 +1362,19 @@ export default function DetectionPage() {
                     ? "Analyzing..."
                     : "Analyze content"}
                 </button>
+
+                {hasResult && !isAnalyzing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHasResult(false);
+                      setSelectedHistory(null);
+                    }}
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-semibold shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                  >
+                    New Analysis
+                  </button>
+                )}
               </div>
 
               {statusMessage && (
@@ -1235,6 +1412,5 @@ export default function DetectionPage() {
           </section>
         </div>
       </main>
-    </div>
   );
 }

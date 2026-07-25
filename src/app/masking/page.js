@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import UserMenu from "@/components/UserMenu";
 import { useEffect, useMemo, useState } from "react";
 import {
   Check,
@@ -17,7 +18,6 @@ import {
   Sparkles,
   Sun,
   Trash2,
-  User,
   WandSparkles,
   X,
 } from "lucide-react";
@@ -556,17 +556,7 @@ export default function MaskingPage() {
                   <Moon className="h-5 w-5 text-slate-500 dark:text-teal-200" />
                 </button>
 
-                {/* Sign in */}
-                <Link
-                  href="/login"
-                  className="flex h-12 items-center gap-2 rounded-2xl border border-teal-300 bg-white px-4 font-semibold text-teal-700 shadow-sm transition hover:bg-teal-50 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-300 dark:hover:bg-teal-500/10"
-                >
-                  <User className="h-5 w-5" />
-
-                  <span className="hidden sm:inline">
-                    Sign In
-                  </span>
-                </Link>
+                <UserMenu />
               </div>
             </header>
 
