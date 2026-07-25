@@ -28,6 +28,36 @@ export async function POST(request) {
   const apiKey = process.env.GROQ_API_KEY;
 
   if (!apiKey) {
+    const { type } = await request.json().catch(() => ({ type: "text" }));
+
+    if (type === "audio") {
+      return NextResponse.json(
+        {
+          mock: true,
+          isAiGenerated: true,
+          confidence: 0.79,
+          transcription: "This is a sample transcription of an audio recording. The speaker discusses various topics related to artificial intelligence and its impact on modern society. The overall tone and structure of the speech exhibit several patterns commonly associated with AI-generated content.",
+          categories: [
+            { label: "Speech fluency", score: 0.85 },
+            { label: "Vocabulary richness", score: 0.72 },
+            { label: "Pacing consistency", score: 0.91 },
+            { label: "Natural hesitation", score: 0.68 },
+            { label: "Emotional variety", score: 0.74 },
+            { label: "Repetition score", score: 0.82 },
+            { label: "Coherence patterns", score: 0.88 },
+            { label: "Formality level", score: 0.76 },
+          ],
+          highlightedSections: [
+            { start: 30, end: 85, label: "Overly fluent delivery" },
+            { start: 120, end: 175, label: "Uniform pacing detected" },
+            { start: 200, end: 240, label: "Lack of natural hesitation" },
+          ],
+          analysis: "The transcribed speech shows signs of AI generation. The pacing is unusually uniform with no natural pauses or hesitations. Vocabulary choice is consistently formal without the variation typical of natural human speech. The overall fluency score is higher than what is typically observed in spontaneous human recordings.",
+        },
+        { status: 200 }
+      );
+    }
+
     return NextResponse.json(
       {
         mock: true,
@@ -124,11 +154,28 @@ IMPORTANT: Be critical and specific. If the image appears to be a real photograp
     }
 
     if (type === "audio") {
-      const transcription = await groq.audio.transcriptions.create({
-        file: content,
-        model: "whisper-large-v3-turbo",
-        response_format: "text",
-      });
+      let transcription;
+
+      if (typeof content === "string" && (content.startsWith("http://") || content.startsWith("https://"))) {
+        transcription = await groq.audio.transcriptions.create({
+          url: content,
+          model: "whisper-large-v3-turbo",
+          response_format: "text",
+        });
+      } else if (typeof content === "string" && content.startsWith("data:")) {
+        transcription = await groq.audio.transcriptions.create({
+          url: content,
+          model: "whisper-large-v3-turbo",
+          response_format: "text",
+        });
+      } else {
+        const audioBuffer = Buffer.from(content);
+        transcription = await groq.audio.transcriptions.create({
+          file: { data: audioBuffer, name: "audio.webm", type: "audio/webm" },
+          model: "whisper-large-v3-turbo",
+          response_format: "text",
+        });
+      }
 
       const { stats: audioStats, combinedConfidence: audioStatsConfidence } = analyzeText(transcription);
 

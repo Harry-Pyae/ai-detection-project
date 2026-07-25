@@ -7,8 +7,6 @@ import { useTheme } from "@/context/ThemeContext";
 import {
   ArrowRight,
   Bot,
-  ChevronDown,
-  FileText,
   GraduationCap,
   History,
   Menu,
@@ -72,44 +70,7 @@ const tools = [
   },
 ];
 
-const recentItems = [
-  {
-    id: 1,
-    title: "Marketing Blog Post",
-    category: "AI Detection",
-    time: "Today, 2:45 PM",
-    icon: FileText,
-    style:
-      "bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300",
-  },
-  {
-    id: 2,
-    title: "Product Description",
-    category: "AI Masking",
-    time: "Yesterday, 11:10 AM",
-    icon: ShieldCheck,
-    style:
-      "bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300",
-  },
-  {
-    id: 3,
-    title: "Sample Quiz Set",
-    category: "Quiz",
-    time: "May 18, 9:32 AM",
-    icon: GraduationCap,
-    style:
-      "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300",
-  },
-  {
-    id: 4,
-    title: "Feedback Submission",
-    category: "FAQ & Feedback",
-    time: "May 17, 4:20 PM",
-    icon: MessageCircle,
-    style:
-      "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300",
-  },
-];
+
 
 function ToolPreview({ type }) {
   if (type === "detection") {
@@ -201,11 +162,6 @@ function ToolPreview({ type }) {
 export default function Home() {
   const { darkMode, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [showAllHistory, setShowAllHistory] = useState(false);
-
-  const displayedHistory = showAllHistory
-    ? recentItems
-    : recentItems.slice(0, 3);
 
   return (
     <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
@@ -228,16 +184,26 @@ export default function Home() {
           }`}
         >
           <div className="no-scrollbar h-full w-[310px] overflow-y-auto p-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
-                <Sparkles className="h-6 w-6" />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-200 bg-gradient-to-br from-white to-teal-50 text-teal-600 shadow-sm dark:border-teal-900 dark:from-slate-900 dark:to-teal-950/50">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold">AI Tools Hub</h1>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Your AI companion
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-xl font-bold">AI Tools Hub</h1>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Your AI companion
-                </p>
-              </div>
+              <button
+                type="button"
+                aria-label="Close sidebar"
+                onClick={() => setSidebarOpen(false)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 lg:hidden"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
             </div>
 
             <nav className="mt-6 space-y-2">
@@ -270,48 +236,9 @@ export default function Home() {
               <History className="h-5 w-5 text-teal-600" />
             </div>
 
-            <div className="mt-4 space-y-3">
-              {displayedHistory.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                  >
-                    <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${item.style}`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-slate-400">
-                        {item.time}
-                      </p>
-                      <span className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-300">
-                        {item.category}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className="mt-4 rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">
+              No recent activity yet. Start by using one of the tools above.
             </div>
-
-            <button
-              type="button"
-              onClick={() => setShowAllHistory((current) => !current)}
-              className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl border border-teal-300 font-semibold text-teal-700 transition hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-teal-500/10"
-            >
-              {showAllHistory ? "Show Less" : "Show More"}
-              <ChevronDown
-                className={`h-4 w-4 transition ${
-                  showAllHistory ? "rotate-180" : ""
-                }`}
-              />
-            </button>
           </div>
         </aside>
 

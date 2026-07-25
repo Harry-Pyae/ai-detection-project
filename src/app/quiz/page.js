@@ -10,6 +10,7 @@
 
 import Link from "next/link";
 import UserMenu from "@/components/UserMenu";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -207,20 +208,7 @@ const quizQuestions = [
   },
 ];
 
-const starterHistory = [
-  {
-    id: 1,
-    date: "Yesterday",
-    score: 8,
-    total: 10,
-  },
-  {
-    id: 2,
-    date: "3 days ago",
-    score: 7,
-    total: 10,
-  },
-];
+
 
 const streakMilestones = [1, 3, 7, 14, 30];
 
@@ -281,17 +269,17 @@ function ProgressRing({ value, total }) {
 function FlameSticker() {
   return (
     <div className="relative flex h-44 w-44 shrink-0 items-center justify-center">
-      <div className="absolute inset-4 rounded-full bg-cyan-200/60 blur-2xl dark:bg-teal-500/20" />
+      <div className="absolute inset-4 animate-pulse rounded-full bg-cyan-200/60 blur-2xl dark:bg-teal-500/20" />
 
-      <Sparkles className="absolute left-3 top-8 h-6 w-6 text-cyan-300" />
-      <Sparkles className="absolute right-4 top-3 h-5 w-5 text-teal-300" />
-      <Sparkles className="absolute right-0 top-16 h-4 w-4 text-cyan-300" />
-      <Sparkles className="absolute bottom-6 left-7 h-4 w-4 text-teal-300" />
+      <Sparkles className="sparkle-animate absolute left-3 top-8 h-6 w-6 text-cyan-300" style={{ animationDelay: "0s" }} />
+      <Sparkles className="sparkle-animate absolute right-4 top-3 h-5 w-5 text-teal-300" style={{ animationDelay: "0.4s" }} />
+      <Sparkles className="sparkle-animate absolute right-0 top-16 h-4 w-4 text-cyan-300" style={{ animationDelay: "0.8s" }} />
+      <Sparkles className="sparkle-animate absolute bottom-6 left-7 h-4 w-4 text-teal-300" style={{ animationDelay: "1.2s" }} />
 
       <div className="relative flex h-32 w-32 items-center justify-center rounded-[38px] border border-cyan-200 bg-gradient-to-br from-white via-cyan-50 to-teal-100 shadow-[0_18px_45px_rgba(13,148,136,0.22)] dark:border-teal-800 dark:from-slate-900 dark:via-teal-950 dark:to-slate-900">
-        <Flame className="absolute h-24 w-24 fill-cyan-400 text-teal-500 drop-shadow-[0_10px_14px_rgba(20,184,166,0.3)]" />
+        <Flame className="flame-animate absolute h-24 w-24 fill-cyan-400 text-teal-500 drop-shadow-[0_10px_14px_rgba(20,184,166,0.3)]" />
 
-        <Flame className="absolute bottom-4 h-14 w-14 fill-white text-white dark:fill-cyan-100 dark:text-cyan-100" />
+        <Flame className="flame-animate absolute bottom-4 h-14 w-14 fill-white text-white dark:fill-cyan-100 dark:text-cyan-100" style={{ animationDelay: "0.2s", animationDuration: "1.8s" }} />
       </div>
     </div>
   );
@@ -326,7 +314,7 @@ function StreakMilestones({ streak }) {
               <div
                 className={`relative z-10 flex items-center justify-center rounded-full transition-all ${
                   active
-                    ? "h-14 w-14 -translate-y-1 border-4 border-white bg-gradient-to-br from-cyan-400 to-teal-600 text-white shadow-[0_12px_30px_rgba(13,148,136,0.35)] dark:border-slate-900"
+                    ? "pulse-glow h-14 w-14 -translate-y-1 border-4 border-white bg-gradient-to-br from-cyan-400 to-teal-600 text-white shadow-[0_12px_30px_rgba(13,148,136,0.35)] dark:border-slate-900"
                     : completed
                       ? "mt-1 h-11 w-11 bg-cyan-100 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300"
                       : "mt-1 h-11 w-11 bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600"
@@ -339,7 +327,7 @@ function StreakMilestones({ streak }) {
                 />
 
                 {active && (
-                  <Sparkles className="absolute -right-4 -top-4 h-5 w-5 text-cyan-300" />
+                  <Sparkles className="sparkle-animate absolute -right-4 -top-4 h-5 w-5 text-cyan-300" />
                 )}
               </div>
 
@@ -444,6 +432,7 @@ function QuizJourney({ completed, total }) {
 export default function QuizPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { darkMode, toggleTheme } = useTheme();
+  const { user } = useAuth();
 
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizCompleted, setQuizCompleted] =
@@ -458,70 +447,65 @@ export default function QuizPage() {
   const [answerChecked, setAnswerChecked] =
     useState(false);
 
-  const [streak, setStreak] = useState(7);
-  const [bestStreak, setBestStreak] = useState(12);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
 
   const [historyItems, setHistoryItems] =
-    useState(starterHistory);
+    useState([]);
 
   const [statusMessage, setStatusMessage] =
     useState("");
 
+  const [reviewingQuiz, setReviewingQuiz] =
+    useState(null);
+
   useEffect(() => {
-    try {
-      const savedHistory = localStorage.getItem(
-        "ai-quiz-history"
-      );
-
-      const savedStreak = localStorage.getItem(
-        "ai-quiz-streak"
-      );
-
-      const savedBestStreak = localStorage.getItem(
-        "ai-quiz-best-streak"
-      );
-
-      if (savedHistory) {
-        const parsed = JSON.parse(savedHistory);
-
-        if (Array.isArray(parsed)) {
-          setHistoryItems(parsed);
+    if (user) {
+      fetch("/api/quiz")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.history) setHistoryItems(data.history);
+          if (data.streak) setStreak(data.streak);
+          if (data.bestStreak) setBestStreak(data.bestStreak);
+        })
+        .catch(() => {});
+    } else {
+      try {
+        const savedHistory = localStorage.getItem("ai-quiz-history");
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) setHistoryItems(parsed);
         }
-      }
-
-      if (savedStreak) {
-        setStreak(Number(savedStreak) || 0);
-      }
-
-      if (savedBestStreak) {
-        setBestStreak(Number(savedBestStreak) || 0);
-      }
-    } catch {
-      // Ignore invalid saved data.
+      } catch {}
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "ai-quiz-history",
-      JSON.stringify(historyItems)
-    );
-  }, [historyItems]);
+    if (!user) {
+      localStorage.setItem("ai-quiz-history", JSON.stringify(historyItems));
+    }
+  }, [historyItems, user]);
 
   const currentQuestion =
     quizQuestions[currentQuestionIndex];
 
-  const answeredCount = Object.keys(answers).length;
+  const latestQuiz = historyItems[0];
+  const answeredCount = quizStarted
+    ? Object.keys(answers).length
+    : latestQuiz
+      ? latestQuiz.score
+      : 0;
 
   const score = useMemo(() => {
+    const activeAnswers = quizStarted ? answers : (latestQuiz?.answers || {});
     return quizQuestions.reduce(
       (total, question, index) =>
-        answers[index] === question.correctAnswer
+        activeAnswers[index] === question.correctAnswer
           ? total + 1
           : total,
       0
     );
-  }, [answers]);
+  }, [answers, quizStarted, latestQuiz]);
 
   const mcqTotal = quizQuestions.filter(
     (question) => question.type === "MCQ"
@@ -532,18 +516,23 @@ export default function QuizPage() {
   ).length;
 
   const mcqCompleted = quizQuestions.filter(
-    (question, index) =>
-      question.type === "MCQ" &&
-      answers[index] !== undefined
+    (question, index) => {
+      if (quizStarted) return question.type === "MCQ" && answers[index] !== undefined;
+      if (latestQuiz?.answers) return question.type === "MCQ" && latestQuiz.answers[index] !== undefined;
+      return false;
+    }
   ).length;
 
   const aiOrRealCompleted = quizQuestions.filter(
-    (question, index) =>
-      question.type === "AI or Real" &&
-      answers[index] !== undefined
+    (question, index) => {
+      if (quizStarted) return question.type === "AI or Real" && answers[index] !== undefined;
+      if (latestQuiz?.answers) return question.type === "AI or Real" && latestQuiz.answers[index] !== undefined;
+      return false;
+    }
   ).length;
 
   function startQuiz() {
+    setReviewingQuiz(null);
     setQuizStarted(true);
     setQuizCompleted(false);
     setCurrentQuestionIndex(0);
@@ -621,7 +610,7 @@ export default function QuizPage() {
     setStatusMessage("");
   }
 
-  function completeQuiz() {
+  async function completeQuiz() {
     const finalAnswers = {
       ...answers,
       [currentQuestionIndex]: selectedAnswer,
@@ -644,28 +633,41 @@ export default function QuizPage() {
     const newHistoryItem = {
       id: Date.now(),
       date: "Just now",
+      timestamp: Date.now(),
       score: finalScore,
       total: quizQuestions.length,
+      answers: finalAnswers,
+      questionIds: quizQuestions.map((q) => q.id),
+      streak: nextStreak,
+      bestStreak: nextBestStreak,
     };
 
     setAnswers(finalAnswers);
-    setHistoryItems((items) => [
-      newHistoryItem,
-      ...items,
-    ]);
-
     setStreak(nextStreak);
     setBestStreak(nextBestStreak);
 
-    localStorage.setItem(
-      "ai-quiz-streak",
-      String(nextStreak)
-    );
+    if (user) {
+      try {
+        const res = await fetch("/api/quiz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            score: finalScore,
+            total: quizQuestions.length,
+            answers: finalAnswers,
+            questionIds: quizQuestions.map((q) => q.id),
+            streak: nextStreak,
+            bestStreak: nextBestStreak,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          newHistoryItem.id = data.history.id;
+        }
+      } catch {}
+    }
 
-    localStorage.setItem(
-      "ai-quiz-best-streak",
-      String(nextBestStreak)
-    );
+    setHistoryItems((items) => [newHistoryItem, ...items]);
 
     setQuizCompleted(true);
     setQuizStarted(false);
@@ -682,13 +684,55 @@ export default function QuizPage() {
     setStatusMessage("");
   }
 
+  function handleReviewQuiz(item) {
+    setReviewingQuiz(item);
+    setStatusMessage("");
+  }
+
+  function exitReview() {
+    setReviewingQuiz(null);
+  }
+
   function handleDeleteHistory(id) {
     setHistoryItems((items) =>
       items.filter((item) => item.id !== id)
     );
+    if (reviewingQuiz && reviewingQuiz.id === id) {
+      setReviewingQuiz(null);
+    }
+    if (user) {
+      fetch("/api/quiz", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).catch(() => {});
+    }
   }
 
   return (
+    <>
+      <style>{`
+        @keyframes flame-flicker {
+          0%, 100% { transform: scaleY(1) scaleX(1) translateX(0); }
+          15% { transform: scaleY(1.06) scaleX(0.96) translateX(-3px); }
+          30% { transform: scaleY(0.97) scaleX(1.03) translateX(4px); }
+          45% { transform: scaleY(1.04) scaleX(0.97) translateX(-5px); }
+          60% { transform: scaleY(0.95) scaleX(1.04) translateX(3px); }
+          75% { transform: scaleY(1.03) scaleX(0.98) translateX(-2px); }
+          90% { transform: scaleY(0.98) scaleX(1.02) translateX(2px); }
+        }
+        @keyframes sparkle-spin {
+          0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+          50% { opacity: 0.3; transform: scale(0.5) rotate(180deg); }
+        }
+        .flame-animate { animation: flame-flicker 1.5s ease-in-out infinite; }
+        .sparkle-animate { animation: sparkle-spin 2s ease-in-out infinite; }
+        @keyframes pulse-glow {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(20,184,166,0.4); }
+          50% { box-shadow: 0 0 0 12px rgba(20,184,166,0); }
+        }
+        .pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+      `}</style>
     <main className="min-h-screen bg-[#f7fafc] text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       <div className="flex min-h-screen">
         {sidebarOpen && (
@@ -772,37 +816,53 @@ export default function QuizPage() {
             </div>
 
             <div className="mt-4 space-y-2">
-              {historyItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
-                    <GraduationCap className="h-5 w-5" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">
-                      {item.score} / {item.total}
-                    </p>
-
-                    <p className="text-xs text-slate-400">
-                      {item.date}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    aria-label="Delete quiz history"
-                    onClick={() =>
-                      handleDeleteHistory(item.id)
-                    }
-                    className="rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+              {historyItems.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500 dark:border-slate-700">
+                  No quiz history yet.
                 </div>
-              ))}
+              ) : (
+                historyItems.map((item) => (
+                  <div
+                    key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleReviewQuiz(item)}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleReviewQuiz(item); }}
+                    className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left transition hover:border-teal-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-100 text-teal-600 dark:bg-teal-500/15">
+                      <GraduationCap className="h-5 w-5" />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold">
+                        {item.score} / {item.total}
+                      </p>
+
+                      <p className="text-xs text-slate-400">
+                        {item.date}
+                      </p>
+                      {item.streak !== undefined && (
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          Streak: {item.streak}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="Delete quiz history"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteHistory(item.id);
+                      }}
+                      className="rounded-lg p-1.5 text-slate-300 opacity-0 transition hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </aside>
@@ -844,7 +904,74 @@ export default function QuizPage() {
           </header>
 
           <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-8 sm:pt-6">
-            {!quizStarted && !quizCompleted && (
+            {reviewingQuiz && (
+              <section className="mx-auto max-w-4xl">
+                <div className="rounded-[24px] border border-cyan-200 bg-gradient-to-br from-white to-cyan-50 p-6 shadow-[0_20px_70px_rgba(15,23,42,0.07)] dark:border-teal-800 dark:from-slate-900 dark:to-teal-950/30 sm:rounded-[30px] sm:p-9">
+                  <div className="flex items-center justify-between">
+                    <h1 className="text-2xl font-bold">Quiz Review</h1>
+                    <span className="rounded-full bg-cyan-50 px-4 py-2 text-sm font-semibold text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
+                      {reviewingQuiz.score} / {reviewingQuiz.total}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{reviewingQuiz.date}</p>
+
+                  <div className="mt-6 space-y-6">
+                    {quizQuestions.map((question, qIdx) => {
+                      const userAnswer = reviewingQuiz.answers?.[qIdx];
+                      const correct = userAnswer === question.correctAnswer;
+                      return (
+                        <div key={question.id} className="rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
+                          <div className="flex items-start justify-between gap-3">
+                            <p className="text-sm font-semibold text-teal-600">Q{qIdx + 1} &middot; {question.type}</p>
+                            {userAnswer !== undefined && (
+                              <span className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold ${correct ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10" : "bg-rose-50 text-rose-600 dark:bg-rose-500/10"}`}>
+                                {correct ? "Correct" : "Wrong"}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-2 font-medium leading-6">{question.question}</p>
+                          {question.content && (
+                            <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50/50 p-4 text-sm leading-6 dark:border-teal-800 dark:bg-teal-500/10">
+                              {question.content}
+                            </div>
+                          )}
+                          <div className="mt-3 space-y-1.5">
+                            {question.options.map((option, oIdx) => {
+                              const isUser = userAnswer === oIdx;
+                              const isCorrect = question.correctAnswer === oIdx;
+                              let optionStyle = "border-slate-200 dark:border-slate-700";
+                              if (isCorrect) optionStyle = "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-500/10";
+                              else if (isUser) optionStyle = "border-rose-400 bg-rose-50 dark:border-rose-700 dark:bg-rose-500/10";
+                              return (
+                                <div key={oIdx} className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm ${optionStyle}`}>
+                                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
+                                    {String.fromCharCode(65 + oIdx)}
+                                  </span>
+                                  <span className="flex-1">{option}</span>
+                                  {isCorrect && <Check className="h-4 w-4 shrink-0 text-emerald-600" />}
+                                  {isUser && !isCorrect && <XCircle className="h-4 w-4 shrink-0 text-rose-600" />}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <p className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">{question.explanation}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={exitReview}
+                    className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-teal-400 bg-white font-semibold text-teal-700 dark:bg-slate-900 dark:text-teal-300"
+                  >
+                    Back to quiz home
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {!quizStarted && !quizCompleted && !reviewingQuiz && (
               <>
                 {/* Welcome and milestone streak */}
                 <section className="grid gap-6 xl:grid-cols-[1.05fr_1.35fr]">
@@ -1291,7 +1418,8 @@ export default function QuizPage() {
 
             {statusMessage &&
               !quizStarted &&
-              !quizCompleted && (
+              !quizCompleted &&
+              !reviewingQuiz && (
                 <div className="mt-6 rounded-xl bg-cyan-50 px-4 py-3 text-center text-sm text-teal-700 dark:bg-teal-500/10 dark:text-teal-300">
                   {statusMessage}
                 </div>
@@ -1300,5 +1428,6 @@ export default function QuizPage() {
         </section>
       </div>
     </main>
+    </>
   );
 }

@@ -13,11 +13,13 @@ import {
   Image as ImageIcon,
   Menu,
   MessageCircle,
+  Mic,
   Moon,
   Paperclip,
   Search,
   ShieldCheck,
   Sparkles,
+  StopCircle,
   Sun,
   Trash2,
   User,
@@ -249,6 +251,88 @@ function HighlightedText({ text, sections }) {
       )}
     </div>
   );
+}
+
+function AudioVisualizer({ stream, isRecording }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!isRecording || !stream || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const audioCtx = new AudioContext();
+    const source = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    let animId;
+
+    function draw() {
+      animId = requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(dataArray);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const w = canvas.width / dataArray.length;
+      for (let i = 0; i < dataArray.length; i++) {
+        const h = (dataArray[i] / 255) * canvas.height;
+        ctx.fillStyle = `hsl(${170 + dataArray[i] * 0.3}, 80%, ${50 + dataArray[i] * 0.15}%)`;
+        ctx.fillRect(i * w, canvas.height - h, w - 1, h);
+      }
+    }
+    draw();
+    return () => { cancelAnimationFrame(animId); audioCtx.close(); };
+  }, [stream, isRecording]);
+
+  return (
+    <canvas ref={canvasRef} width={512} height={80} className="w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
+  );
+}
+
+function StaticWaveform({ audioUrl }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!audioUrl || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const audioCtx = new AudioContext();
+    fetch(audioUrl).then((r) => r.arrayBuffer()).then((buf) =>
+      audioCtx.decodeAudioData(buf)
+    ).then((audioBuf) => {
+      const data = audioBuf.getChannelData(0);
+      const step = Math.ceil(data.length / canvas.width);
+      const mid = canvas.height / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < canvas.width; i++) {
+        let min = 1, max = -1;
+        for (let j = 0; j < step; j++) {
+          const v = data[i * step + j];
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        ctx.fillStyle = "rgba(20,184,166,0.6)";
+        ctx.fillRect(i, mid + min * mid, 1, Math.max(1, (max - min) * mid));
+      }
+      audioCtx.close();
+    }).catch(() => {});
+  }, [audioUrl]);
+
+  return (
+    <canvas ref={canvasRef} width={512} height={80} className="w-full rounded-xl bg-slate-100 dark:bg-slate-800" />
+  );
+}
+
+const MAX_AUDIO_SIZE = 25 * 1024 * 1024;
+const ALLOWED_AUDIO_TYPES = ["audio/webm", "audio/ogg", "audio/wav", "audio/mp3", "audio/mpeg", "audio/mp4", "audio/x-m4a"];
+
+function validateAudioFile(file) {
+  if (!ALLOWED_AUDIO_TYPES.includes(file.type) && !file.name.match(/\.(mp3|wav|ogg|webm|m4a|mp4)$/i)) {
+    return "Unsupported audio format. Use MP3, WAV, OGG, WebM, or M4A.";
+  }
+  if (file.size > MAX_AUDIO_SIZE) {
+    return "Audio file exceeds 25 MB limit.";
+  }
+  return null;
 }
 
 const chartColors = {
@@ -567,6 +651,12 @@ export default function DetectionPage() {
 
   const [detectMode, setDetectMode] = useState("text");
 
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingStream, setRecordingStream] = useState(null);
+  const [recordingTimer, setRecordingTimer] = useState(0);
+  const mediaRecorderRef = useRef(null);
+  const timerRef = useRef(null);
+
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -605,6 +695,11 @@ export default function DetectionPage() {
     if (!file) return;
 
     const type = getFileType(file);
+    if (type === "Audio") {
+      const err = validateAudioFile(file);
+      if (err) { setStatusMessage(err); return; }
+    }
+
     const preview =
       type === "Image" || type === "Audio" || type === "Video"
         ? URL.createObjectURL(file)
@@ -619,6 +714,40 @@ export default function DetectionPage() {
     setSelectedFile(null);
     setHasResult(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  async function startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setRecordingStream(stream);
+      setIsRecording(true);
+      setRecordingTimer(0);
+      setStatusMessage("Recording... speak now.");
+      timerRef.current = setInterval(() => setRecordingTimer((t) => t + 1), 1000);
+
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/ogg" });
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        clearInterval(timerRef.current);
+        stream.getTracks().forEach((t) => t.stop());
+        setRecordingStream(null);
+        const blob = new Blob(chunks, { type: recorder.mimeType });
+        const file = new File([blob], `recording_${Date.now()}.webm`, { type: recorder.mimeType });
+        handleFileSelect({ target: { files: [file] } });
+      };
+      recorder.start();
+    } catch {
+      setStatusMessage("Microphone access denied. Use file upload instead.");
+    }
+  }
+
+  function stopRecording() {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
   }
 
   function handleDeleteHistory(id, event) {
@@ -674,6 +803,35 @@ export default function DetectionPage() {
       let payload;
 
       if (
+        selectedFile?.type === "Audio" &&
+        selectedFile.preview
+      ) {
+        const audioBlob = await fetch(selectedFile.preview).then((r) => r.blob());
+        if (audioBlob.size > 5 * 1024 * 1024) {
+          const fd = new FormData();
+          fd.append("file", audioBlob, selectedFile.file.name);
+          fd.append("bucket", "analysis-images");
+          const uploadRes = await fetch("/api/upload", { method: "POST", body: fd });
+          if (uploadRes.ok) {
+            const { url } = await uploadRes.json();
+            payload = { type: "audio", content: url };
+          } else {
+            const base64 = await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result);
+              reader.readAsDataURL(audioBlob);
+            });
+            payload = { type: "audio", content: base64 };
+          }
+        } else {
+          const base64 = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(audioBlob);
+          });
+          payload = { type: "audio", content: base64 };
+        }
+      } else if (
         selectedFile?.type === "Image" &&
         selectedFile.preview
       ) {
@@ -688,23 +846,6 @@ export default function DetectionPage() {
 
         payload = {
           type: "image",
-          content: base64,
-        };
-      } else if (
-        selectedFile?.type === "Audio" &&
-        selectedFile.preview
-      ) {
-        const resp = await fetch(selectedFile.preview);
-        const blob = await resp.blob();
-
-        const base64 = await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(blob);
-        });
-
-        payload = {
-          type: "audio",
           content: base64,
         };
       } else {
@@ -1226,11 +1367,27 @@ export default function DetectionPage() {
                     </p>
 
                     {previewItem.preview && (
-                      <audio
-                        controls
-                        src={previewItem.preview}
-                        className="mx-auto mt-4 w-full max-w-md"
-                      />
+                      <>
+                        <StaticWaveform audioUrl={previewItem.preview} />
+                        <audio
+                          controls
+                          src={previewItem.preview}
+                          className="mx-auto mt-2 w-full max-w-md"
+                        />
+                      </>
+                    )}
+
+                    {activeResult?.transcription && (
+                      <div className="mt-4 text-left">
+                        <div className="flex items-center gap-2">
+                          <AudioWaveform className="h-4 w-4 text-teal-600" />
+                          <span className="text-sm font-semibold text-teal-700 dark:text-teal-300">Transcription</span>
+                        </div>
+                        <HighlightedText
+                          text={activeResult.transcription}
+                          sections={activeResult.highlightedSections}
+                        />
+                      </div>
                     )}
                   </div>
                 )}
@@ -1344,6 +1501,30 @@ export default function DetectionPage() {
                     ? "Attach document"
                     : `Choose ${detectMode}`}
                 </button>
+
+                {/* Record button for audio mode */}
+                {detectMode === "audio" && (
+                  isRecording ? (
+                    <button
+                      type="button"
+                      onClick={stopRecording}
+                      className="flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 font-semibold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700 active:scale-[0.99]"
+                    >
+                      <StopCircle className="h-5 w-5" />
+                      Stop ({recordingTimer}s)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startRecording}
+                      disabled={isAnalyzing || !!selectedFile}
+                      className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+                    >
+                      <Mic className="h-5 w-5 text-rose-500" />
+                      Record
+                    </button>
+                  )
+                )}
 
                 {/* Analyze button */}
                 <button

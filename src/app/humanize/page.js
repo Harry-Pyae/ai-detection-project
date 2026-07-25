@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import UserMenu from "@/components/UserMenu";
+import { useAuth } from "@/context/AuthContext";
 import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -75,42 +76,133 @@ const toneOptions = [
   },
 ];
 
-const starterHistory = [
-  {
-    id: 1,
-    title: "AI technology introduction",
-    time: "15m ago",
-    tone: "Natural",
-  },
-  {
-    id: 2,
-    title: "Business proposal summary",
-    time: "Yesterday",
-    tone: "Professional",
-  },
-];
 
-const sampleText =
-  "In today's rapidly evolving world, artificial intelligence has become an indispensable force that is transforming the way we live, work, and communicate. It is important to note that AI technologies offer numerous benefits, ranging from increased efficiency to enhanced decision-making.";
 
 const commonReplacements = [
-  ["In today's rapidly evolving world", "These days"],
-  ["In today’s rapidly evolving world", "These days"],
-  ["artificial intelligence", "AI"],
-  ["has become an indispensable force", "is becoming a major part of daily life"],
-  ["It is important to note that", "The good news is that"],
-  ["it is important to note that", "the good news is that"],
-  ["numerous benefits", "real advantages"],
-  ["ranging from", "including"],
-  ["enhanced decision-making", "smarter decisions"],
-  ["Furthermore", "Also"],
-  ["Additionally", "On top of that"],
-  ["In conclusion", "Overall"],
-  ["utilize", "use"],
-  ["demonstrates", "shows"],
-  ["significant", "important"],
-  ["therefore", "so"],
+  [/In today's rapidly evolving world/gi, "These days"],
+  [/In today’s rapidly evolving world/gi, "These days"],
+  [/\bartificial intelligence\b/gi, "AI"],
+  [/has become an indispensable force/gi, "is becoming a major part of daily life"],
+  [/It is important to note that/gi, "The good news is that"],
+  [/it is important to note that/gi, "the good news is that"],
+  [/numerous benefits/gi, "real advantages"],
+  [/ranging from/gi, "including"],
+  [/enhanced decision.making/gi, "smarter decisions"],
+  [/\bFurthermore\b/gi, "Also"],
+  [/\bAdditionally\b/gi, "On top of that"],
+  [/In conclusion/gi, "Overall"],
+  [/in conclusion/gi, "overall"],
+  [/\bultilize\b/gi, "use"],
+  [/\bdemonstrates\b/gi, "shows"],
+  [/\bsignificant\b/gi, "important"],
+  [/\btherefore\b/gi, "so"],
+  [/\bconsequently\b/gi, "as a result"],
+  [/\bnevertheless\b/gi, "even so"],
+  [/\bnotwithstanding\b/gi, "despite that"],
+  [/\bendeavor\b/gi, "try"],
+  [/\bcommence\b/gi, "start"],
+  [/\bfacilitate\b/gi, "help"],
+  [/\bimplement\b/gi, "put in place"],
+  [/\boptimize\b/gi, "improve"],
+  [/\bleverage\b/gi, "use"],
+  [/\bparadigm\b/gi, "model"],
+  [/\binnovative\b/gi, "new"],
+  [/\bcutting.edge\b/gi, "leading"],
+  [/\bgroundbreaking\b/gi, "important"],
+  [/\bstate.of.the.art\b/gi, "modern"],
+  [/\bgame.changer\b/gi, "big change"],
+  [/\bdisruptive\b/gi, "transformative"],
+  [/\brobust\b/gi, "strong"],
+  [/\bscalable\b/gi, "flexible"],
+  [/\bseamless\b/gi, "smooth"],
+  [/\bstreamline\b/gi, "simplify"],
+  [/\bsynergy\b/gi, "cooperation"],
+  [/\bholistic\b/gi, "complete"],
+  [/\bdynamic\b/gi, "active"],
+  [/\bdelve into\b/gi, "explore"],
+  [/\belucidate\b/gi, "explain"],
+  [/\bnecessitate\b/gi, "require"],
+  [/\bparamount\b/gi, "essential"],
+  [/\bpivotal\b/gi, "key"],
+  [/\bsubstantiate\b/gi, "support"],
+  [/\butilize\b/gi, "use"],
 ];
+
+function applyReplacements(text, rules) {
+  let output = text;
+  rules.forEach(([pattern, replacement]) => {
+    output = output.replace(pattern, replacement);
+  });
+  return output;
+}
+
+function addContractions(text) {
+  return text
+    .replace(/\bhe is\b/gi, "he's")
+    .replace(/\bshe is\b/gi, "she's")
+    .replace(/\bit is\b/gi, "it's")
+    .replace(/\bthat is\b/gi, "that's")
+    .replace(/\bthere is\b/gi, "there's")
+    .replace(/\bhere is\b/gi, "here's")
+    .replace(/\bwhat is\b/gi, "what's")
+    .replace(/\bwho is\b/gi, "who's")
+    .replace(/\bwhere is\b/gi, "where's")
+    .replace(/\bwhen is\b/gi, "when's")
+    .replace(/\bwhy is\b/gi, "why's")
+    .replace(/\bhow is\b/gi, "how's")
+    .replace(/\bi am\b/gi, "I am")
+    .replace(/\byou are\b/gi, "you're")
+    .replace(/\bwe are\b/gi, "we're")
+    .replace(/\bthey are\b/gi, "they're")
+    .replace(/\bis not\b/gi, "isn't")
+    .replace(/\bare not\b/gi, "aren't")
+    .replace(/\bwas not\b/gi, "wasn't")
+    .replace(/\bwere not\b/gi, "weren't")
+    .replace(/\bdo not\b/gi, "don't")
+    .replace(/\bdoes not\b/gi, "doesn't")
+    .replace(/\bdid not\b/gi, "didn't")
+    .replace(/\bhave not\b/gi, "haven't")
+    .replace(/\bhas not\b/gi, "hasn't")
+    .replace(/\bhad not\b/gi, "hadn't")
+    .replace(/\bwill not\b/gi, "won't")
+    .replace(/\bwould not\b/gi, "wouldn't")
+    .replace(/\bcould not\b/gi, "couldn't")
+    .replace(/\bshould not\b/gi, "shouldn't")
+    .replace(/\bcannot\b/gi, "can't");
+}
+
+function varySentenceOpeners(text) {
+  const starters = [
+    "Actually,", "Honestly,", "To be honest,", "The thing is,",
+    "You see,", "Here's the deal:", "I'd say", "In my experience,",
+    "When you think about it,", "At the end of the day,",
+    "What I mean is,", "Essentially,", "Simply put,",
+  ];
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  if (sentences.length <= 1) return text;
+  return sentences.map((s, i) => {
+    if (i === 0 || s.length < 30) return s;
+    if (Math.random() > 0.35) return s;
+    const starter = starters[Math.floor(Math.random() * starters.length)];
+    return starter + " " + s.charAt(0).toLowerCase() + s.slice(1);
+  }).join(" ");
+}
+
+function breakLongSentences(text) {
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  return sentences.map((s) => {
+    if (s.length < 100 || !s.match(/,/)) return s;
+    const breakWords = ["and", "but", "or", "so", "because", "which", "that", "while"];
+    for (const w of breakWords) {
+      const regex = new RegExp(`,\\s+(${w})\\s+`, "i");
+      const match = s.match(regex);
+      if (match && s.length > 80) {
+        return s.replace(regex, ". " + match[1].charAt(0).toUpperCase() + match[1].slice(1) + " ");
+      }
+    }
+    return s;
+  }).join(" ");
+}
 
 function getWordCount(text) {
   if (!text.trim()) return 0;
@@ -121,32 +213,18 @@ function getWordCount(text) {
     .filter(Boolean).length;
 }
 
-function applyReplacements(text, replacements) {
-  let output = text;
-
-  replacements.forEach(([original, replacement]) => {
-    output = output.replaceAll(original, replacement);
-  });
-
-  return output;
-}
-
 function humanizeNatural(text) {
-  let output = applyReplacements(
-    text.trim(),
-    commonReplacements
-  );
+  let output = applyReplacements(text.trim(), commonReplacements);
 
   output = output
-    .replaceAll("which is transforming", "and it is changing")
-    .replaceAll(
-      "the way we live, work, and communicate",
-      "how we live, work, and talk to one another"
-    )
-    .replaceAll(
-      "increased efficiency",
-      "saving time and getting more done"
-    );
+    .replace(/\bwhich is transforming\b/gi, "and it is changing")
+    .replace(/\bthe way we live, work, and communicate\b/gi, "how we live, work, and talk to one another")
+    .replace(/\bincreased efficiency\b/gi, "saving time and getting more done");
+
+  output = addContractions(output);
+  output = breakLongSentences(output);
+  output = varySentenceOpeners(output);
+  output = output.replace(/\bin order to\b/gi, "to");
 
   return output;
 }
@@ -155,81 +233,98 @@ function humanizeFriendly(text) {
   let output = humanizeNatural(text);
 
   output = output
-    .replaceAll("The good news is that", "One great thing is that")
-    .replaceAll("Overall", "When you look at it all")
-    .replaceAll("important", "helpful")
-    .replaceAll("major part", "big part")
-    .replaceAll("people", "all of us");
+    .replace(/\bThe good news is that\b/gi, "One great thing is that")
+    .replace(/\bOverall\b/gi, "When you look at it all")
+    .replace(/\bimportant\b/gi, "helpful")
+    .replace(/\bmajor part\b/gi, "big part")
+    .replace(/\bpeople\b/gi, "all of us")
+    .replace(/\bprovide\b/gi, "give")
+    .replace(/\bobtain\b/gi, "get")
+    .replace(/\bassist\b/gi, "help")
+    .replace(/\bregarding\b/gi, "about")
+    .replace(/\bhowever\b/gi, "but")
+    .replace(/\bthus\b/gi, "so")
+    .replace(/\bwill be able to\b/gi, "can");
 
-  return output;
+  output = addContractions(output);
+
+  const friendlyMarkers = [
+    "Honestly,", "I think", "To me,", "If you ask me,",
+    "You know,", "The way I see it,", "I believe",
+  ];
+  const sentences = output.split(/(?<=[.!?])\s+/);
+  if (sentences.length > 1) {
+    const idx = Math.floor(sentences.length / 2);
+    const marker = friendlyMarkers[Math.floor(Math.random() * friendlyMarkers.length)];
+    sentences[idx] = marker + " " + sentences[idx].charAt(0).toLowerCase() + sentences[idx].slice(1);
+  }
+
+  return sentences.join(" ");
 }
 
 function humanizeProfessional(text) {
   let output = applyReplacements(text.trim(), [
-    ["In today's rapidly evolving world", "In the current environment"],
-    ["In today’s rapidly evolving world", "In the current environment"],
-    ["artificial intelligence", "artificial intelligence"],
-    [
-      "has become an indispensable force",
-      "has become an essential technology"
-    ],
-    [
-      "It is important to note that",
-      "It is also worth recognizing that"
-    ],
-    ["numerous benefits", "several practical benefits"],
-    ["ranging from", "including"],
-    [
-      "enhanced decision-making",
-      "more informed decision-making"
-    ],
-    ["Furthermore", "Moreover"],
-    ["Additionally", "In addition"],
-    ["In conclusion", "In summary"],
-    ["utilize", "use"],
+    [/In today's rapidly evolving world/gi, "In the current environment"],
+    [/In today’s rapidly evolving world/gi, "In the current environment"],
+    [/\bartificial intelligence\b/gi, "artificial intelligence"],
+    [/has become an indispensable force/gi, "has become an essential technology"],
+    [/It is important to note that/gi, "It is also worth recognizing that"],
+    [/numerous benefits/gi, "several practical benefits"],
+    [/ranging from/gi, "including"],
+    [/enhanced decision.making/gi, "more informed decision-making"],
+    [/\bFurthermore\b/gi, "Moreover"],
+    [/\bAdditionally\b/gi, "In addition"],
+    [/In conclusion/gi, "In summary"],
+    [/in conclusion/gi, "in summary"],
+    [/\butilize\b/gi, "use"],
   ]);
+
+  output = output
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => {
+      if (sentence.length < 80) return sentence;
+      return sentence.replace(
+        /,\s+(and|but|so|because)\s+/i,
+        ". $1 "
+      );
+    })
+    .join(" ");
 
   return output;
 }
 
 function humanizeSimple(text) {
   let output = applyReplacements(text.trim(), [
-    ["In today's rapidly evolving world", "Today"],
-    ["In today’s rapidly evolving world", "Today"],
-    ["artificial intelligence", "AI"],
-    [
-      "has become an indispensable force",
-      "has become very important"
-    ],
-    [
-      "It is important to note that",
-      "It is also useful to know that"
-    ],
-    ["numerous benefits", "many benefits"],
-    ["ranging from", "such as"],
-    ["increased efficiency", "saving time"],
-    ["enhanced decision-making", "making better decisions"],
-    ["Furthermore", "Also"],
-    ["Additionally", "Also"],
-    ["In conclusion", "To sum up"],
-    ["utilize", "use"],
-    ["demonstrates", "shows"],
-    ["significant", "important"],
+    [/In today's rapidly evolving world/gi, "Today"],
+    [/In today’s rapidly evolving world/gi, "Today"],
+    [/\bartificial intelligence\b/gi, "AI"],
+    [/has become an indispensable force/gi, "has become very important"],
+    [/It is important to note that/gi, "It is also useful to know that"],
+    [/numerous benefits/gi, "many benefits"],
+    [/ranging from/gi, "such as"],
+    [/increased efficiency/gi, "saving time"],
+    [/enhanced decision.making/gi, "making better decisions"],
+    [/\bFurthermore\b/gi, "Also"],
+    [/\bAdditionally\b/gi, "Also"],
+    [/In conclusion/gi, "To sum up"],
+    [/in conclusion/gi, "to sum up"],
+    [/\butilize\b/gi, "use"],
+    [/\bdemonstrates\b/gi, "shows"],
+    [/\bsignificant\b/gi, "important"],
   ]);
 
   output = output
     .split(/(?<=[.!?])\s+/)
     .map((sentence) => {
-      if (sentence.length < 120) {
-        return sentence;
-      }
-
+      if (sentence.length < 120) return sentence;
       return sentence.replace(
         /,\s+(and|but|while|which)\s+/i,
         ". $1 "
       );
     })
     .join(" ");
+
+  output = addContractions(output);
 
   return output;
 }
@@ -251,6 +346,7 @@ function createHumanizedText(text, tone) {
 }
 
 export default function HumanizePage() {
+  const { user } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [originalText, setOriginalText] = useState("");
@@ -259,7 +355,7 @@ export default function HumanizePage() {
     useState("natural");
 
   const [historyItems, setHistoryItems] =
-    useState(starterHistory);
+    useState([]);
   const [historySearch, setHistorySearch] =
     useState("");
 
@@ -272,29 +368,29 @@ export default function HumanizePage() {
   const { darkMode, toggleTheme } = useTheme();
 
   useEffect(() => {
-    try {
-      const savedHistory = localStorage.getItem(
-        "ai-humanizing-history"
-      );
-
-      if (savedHistory) {
-        const parsed = JSON.parse(savedHistory);
-
-        if (Array.isArray(parsed)) {
-          setHistoryItems(parsed);
+    if (user) {
+      fetch("/api/humanize")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.history) setHistoryItems(data.history);
+        })
+        .catch(() => {});
+    } else {
+      try {
+        const savedHistory = localStorage.getItem("ai-humanizing-history");
+        if (savedHistory) {
+          const parsed = JSON.parse(savedHistory);
+          if (Array.isArray(parsed)) setHistoryItems(parsed);
         }
-      }
-    } catch {
-      // Ignore invalid localStorage data.
+      } catch {}
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "ai-humanizing-history",
-      JSON.stringify(historyItems)
-    );
-  }, [historyItems]);
+    if (!user) {
+      localStorage.setItem("ai-humanizing-history", JSON.stringify(historyItems));
+    }
+  }, [historyItems, user]);
 
   const filteredHistory = useMemo(() => {
     return historyItems.filter((item) =>
@@ -345,6 +441,26 @@ export default function HumanizePage() {
       humanizedText: result,
     };
 
+    if (user) {
+      try {
+        const res = await fetch("/api/humanize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: newHistoryItem.title,
+            tone: formattedTone,
+            selectedTone,
+            originalText,
+            humanizedText: result,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          newHistoryItem.id = data.history.id;
+        }
+      } catch {}
+    }
+
     setHistoryItems((items) => [
       newHistoryItem,
       ...items,
@@ -389,13 +505,6 @@ export default function HumanizePage() {
     }
   }
 
-  function handleSampleText() {
-    setOriginalText(sampleText);
-    setHumanizedText("");
-    setStatusMessage("");
-    setCopied(false);
-  }
-
   function handleReset() {
     setOriginalText("");
     setHumanizedText("");
@@ -427,6 +536,14 @@ export default function HumanizePage() {
     setHistoryItems((items) =>
       items.filter((item) => item.id !== id)
     );
+
+    if (user) {
+      fetch("/api/humanize", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).catch(() => {});
+    }
   }
 
   const humanizeDisabled =
@@ -804,14 +921,7 @@ export default function HumanizePage() {
                       Paste from clipboard
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleSampleText}
-                      className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold transition hover:border-teal-300 hover:bg-teal-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
-                    >
-                      <FileText className="h-4 w-4 text-teal-600" />
-                      Try sample text
-                    </button>
+
                   </div>
                 </article>
 
