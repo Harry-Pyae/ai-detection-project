@@ -66,6 +66,11 @@ const navigationItems = [
     icon: GraduationCap,
   },
   {
+    title: "Leaderboard",
+    href: "/leaderboard",
+    icon: Trophy,
+  },
+  {
     title: "FAQ & Feedback",
     href: "/feedback",
     icon: MessageCircle,
@@ -962,6 +967,13 @@ export default function QuizPage() {
             </button>
 
             <div className="flex items-center gap-3">
+              <Link
+                href="/leaderboard"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-amber-500 shadow-sm transition hover:border-amber-300 hover:text-amber-400 dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:w-12 sm:rounded-2xl"
+                aria-label="Leaderboard"
+              >
+                <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Link>
               <button
                 type="button"
                 onClick={toggleTheme}

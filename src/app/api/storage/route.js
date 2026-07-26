@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withSecurity } from "@/lib/security/withSecurity";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-export async function GET(request) {
+async function _GET(request, ...args) {
   const { searchParams } = new URL(request.url);
   const path = searchParams.get("path");
   const bucket = searchParams.get("bucket") || "analysis-images";
@@ -46,3 +47,5 @@ export async function GET(request) {
 
   return NextResponse.redirect(data.signedUrl);
 }
+
+export const GET = withSecurity()(_GET);

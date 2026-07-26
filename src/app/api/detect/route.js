@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyzeText } from "@/lib/analyzeText";
+import { withSecurity } from "@/lib/security/withSecurity";
+import { z } from "zod";
 
 function extractJSON(text) {
   const start = text.indexOf("{");
@@ -24,7 +26,13 @@ function extractJSON(text) {
   return null;
 }
 
-export async function POST(request) {
+const DetectSchema = z.object({
+  type: z.enum(["text", "image", "audio"]),
+  content: z.any(),
+  frames: z.array(z.any()).optional(),
+});
+
+async function _POST(request) {
   const apiKey = process.env.GROQ_API_KEY;
 
   if (!apiKey) {
@@ -392,3 +400,5 @@ ${content}`,
     );
   }
 }
+
+export const POST = withSecurity({ schema: DetectSchema, sizeLimit: 26_214_400, rateLimitMax: 20 })(_POST);

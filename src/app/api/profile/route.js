@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withSecurity } from "@/lib/security/withSecurity";
+import { z } from "zod";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -28,7 +30,7 @@ async function getSession() {
   return session;
 }
 
-export async function GET() {
+async function _GET(...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -63,7 +65,11 @@ export async function GET() {
   return NextResponse.json({ profile: data || {} });
 }
 
-export async function PUT(request) {
+const PutSchema = z.object({
+  full_name: z.string().min(1).max(100),
+});
+
+async function _PUT(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -100,3 +106,6 @@ export async function PUT(request) {
 
   return NextResponse.json({ profile: data });
 }
+
+export const GET = withSecurity()(_GET);
+export const PUT = withSecurity({ schema: PutSchema })(_PUT);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withSecurity } from "@/lib/security/withSecurity";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -28,7 +29,7 @@ async function getSession() {
   return session;
 }
 
-export async function POST(request) {
+async function _POST(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -99,3 +100,5 @@ export async function POST(request) {
     path: filePath,
   });
 }
+
+export const POST = withSecurity({ sizeLimit: 10_485_760 })(_POST);

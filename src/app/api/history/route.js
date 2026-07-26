@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withSecurity } from "@/lib/security/withSecurity";
+import { z } from "zod";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -28,7 +30,7 @@ async function getSession() {
   return session;
 }
 
-export async function GET() {
+async function _GET(...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -63,7 +65,15 @@ export async function GET() {
   return NextResponse.json({ history: data });
 }
 
-export async function POST(request) {
+const PostSchema = z.object({
+  type: z.enum(["text", "image", "audio"]).optional(),
+  inputText: z.string().max(100000).nullable().optional(),
+  fileUrl: z.string().max(2000).nullable().optional(),
+  fileStoragePath: z.string().max(500).nullable().optional(),
+  result: z.any().optional(),
+});
+
+async function _POST(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -107,7 +117,11 @@ export async function POST(request) {
   return NextResponse.json({ history: data });
 }
 
-export async function DELETE(request) {
+const DeleteSchema = z.object({
+  id: z.string().uuid(),
+});
+
+async function _DELETE(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -143,3 +157,7 @@ export async function DELETE(request) {
 
   return NextResponse.json({ success: true });
 }
+
+export const GET = withSecurity()(_GET);
+export const POST = withSecurity({ schema: PostSchema, sizeLimit: 1_048_576 })(_POST);
+export const DELETE = withSecurity({ schema: DeleteSchema })(_DELETE);

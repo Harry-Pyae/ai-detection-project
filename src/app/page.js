@@ -6,7 +6,6 @@ import UserMenu from "@/components/UserMenu";
 import { useTheme } from "@/context/ThemeContext";
 import {
   ArrowRight,
-  Bot,
   GraduationCap,
   History,
   Menu,
@@ -16,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
+  Trophy,
   WandSparkles,
 } from "lucide-react";
 
@@ -257,6 +257,13 @@ export default function Home() {
             </button>
 
             <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                href="/leaderboard"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-amber-500 shadow-sm transition hover:border-amber-300 hover:text-amber-400 dark:border-slate-700 dark:bg-slate-900 sm:h-12 sm:w-12 sm:rounded-2xl"
+                aria-label="Leaderboard"
+              >
+                <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Link>
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -294,7 +301,7 @@ export default function Home() {
                   Detect, mask, humanize, and learn with confidence.
                   Choose a tool below to begin.
                 </p>
-                <div className="mt-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                <div className="mt-6 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-3">
                   <div className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-4 sm:py-3">
                     <p className="text-sm font-bold sm:text-base">120</p>
                     <p className="text-[10px] text-slate-400 sm:text-xs">
@@ -313,13 +320,20 @@ export default function Home() {
                       Tasks done
                     </p>
                   </div>
+                  <Link
+                    href="/leaderboard"
+                    className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white px-2 py-2.5 text-center shadow-sm transition hover:border-amber-300 hover:shadow-md dark:border-amber-800 dark:from-amber-950/30 dark:to-slate-900 sm:px-4 sm:py-3"
+                  >
+                    <p className="text-sm font-bold text-amber-600 sm:text-base">Leaderboard</p>
+                    <p className="text-[10px] text-amber-500/70 sm:text-xs">
+                      <Trophy className="mr-0.5 inline h-3 w-3" /> View rankings
+                    </p>
+                  </Link>
                 </div>
               </div>
 
               <div className="pointer-events-none absolute -right-16 top-4 hidden h-80 w-80 rounded-full bg-teal-100/60 blur-3xl md:block dark:bg-teal-500/10" />
-              <div className="pointer-events-none absolute right-16 top-16 hidden h-48 w-48 items-center justify-center rounded-[42px] border border-teal-200 bg-white/75 text-teal-600 shadow-2xl backdrop-blur md:flex dark:border-teal-800 dark:bg-slate-900/70">
-                <Bot className="h-24 w-24" />
-              </div>
+              <div className="pointer-events-none absolute right-12 top-12 hidden h-40 w-40 rounded-full bg-amber-100/50 blur-2xl md:block dark:bg-amber-500/10" />
             </section>
 
             {/* Tools */}

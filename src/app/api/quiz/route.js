@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { withSecurity } from "@/lib/security/withSecurity";
+import { z } from "zod";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -31,7 +33,7 @@ async function getSupabase() {
   });
 }
 
-export async function GET() {
+async function _GET(...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -62,7 +64,16 @@ export async function GET() {
   return NextResponse.json({ history: data || [], streak: latest?.streak || 0, bestStreak: latest?.best_streak || 0, totalScore: totals.score, totalPossible: totals.total });
 }
 
-export async function POST(request) {
+const PostSchema = z.object({
+  score: z.number().int().min(0).max(100),
+  total: z.number().int().min(1).max(100),
+  answers: z.record(z.any()),
+  questionIds: z.array(z.number()),
+  streak: z.number().int().min(0).optional(),
+  bestStreak: z.number().int().min(0).optional(),
+});
+
+async function _POST(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -92,7 +103,11 @@ export async function POST(request) {
   return NextResponse.json({ history: data });
 }
 
-export async function DELETE(request) {
+const DeleteSchema = z.object({
+  id: z.string().uuid(),
+});
+
+async function _DELETE(request, ...args) {
   const session = await getSession();
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -113,3 +128,7 @@ export async function DELETE(request) {
 
   return NextResponse.json({ success: true });
 }
+
+export const GET = withSecurity()(_GET);
+export const POST = withSecurity({ schema: PostSchema })(_POST);
+export const DELETE = withSecurity({ schema: DeleteSchema })(_DELETE);
