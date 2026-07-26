@@ -301,7 +301,7 @@ export default function Home() {
                   Detect, mask, humanize, and learn with confidence.
                   Choose a tool below to begin.
                 </p>
-                <div className="mt-6 grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
                   <div className="rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:px-4 sm:py-3">
                     <p className="text-sm font-bold sm:text-base">120</p>
                     <p className="text-[10px] text-slate-400 sm:text-xs">
