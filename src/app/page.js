@@ -220,6 +220,13 @@ export default function Home() {
                   </Link>
                 );
               })}
+             <Link
+                href="/leaderboard"
+                className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
+              >
+                <Trophy className="h-5 w-5 text-teal-600 dark:text-teal-300" />
+                Leaderboard
+              </Link>
               <Link
                 href="/feedback"
                 className="group flex h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 font-medium shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:hover:border-teal-700 dark:hover:bg-slate-800"
